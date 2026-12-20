@@ -1,6 +1,6 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市含澎金馬琉球蘭嶼、無大陸地區）＋ 早晚各 1 盞守護 110（12 小時燃燒倒數與蠟燭變短動畫）＋ 獨立守護留言板（最新 30 則、暱稱 10 字內自動編碼、留言 50 字內、預設祝福按鈕）＋ 十年殉職案件時間軸／紀念牆（含類型篩選與縣市連動點燈）＋ 高質感電子白蠟燭（SVG 水滴火苗、暖紙/夜空雙背景切換、PWA 離線快取、?mode=candle 直達模式）
-  產生時間：2026-12-20 15:29
+  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎湖、金門、馬祖、小琉球、蘭嶼五大離島燭光圖示與所屬縣市綁定同亮）＋ 早晚各 1 盞守護 110（12 小時燃燒倒數與蠟燭變短動畫）＋ 獨立守護留言板（最新 30 則、暱稱 10 字內自動編碼、留言 50 字內、預設祝福按鈕）＋ 十年殉職案件時間軸／紀念牆 ＋ 高質感電子白蠟燭（預設風中殘燭不熄、開啟【守護模式】擋風平靜燃燒並強化明亮光暈、暖紙/夜空雙背景切換、PWA 離線快取、?mode=candle 直達模式）
+  產生時間：2026-12-20 15:56
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -27,7 +27,7 @@
       min-height: 100vh; overflow-x: hidden;
     }
 
-    /* 頂部導覽切換（四分頁響應式排列） */
+    /* 頂部導覽切換 */
     .topbar {
       position: sticky; top: 0; z-index: 50;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
@@ -104,6 +104,30 @@
       stroke: #0b0d12; stroke-width: 0.8; cursor: pointer; transition: fill 0.25s, opacity 0.2s;
     }
     .county:hover { opacity: 0.85; stroke: #fef08a; stroke-width: 1.4; }
+
+    /* 離島燭光圖示、光暈與標籤（隨所屬縣市同步發亮） */
+    .island-marker { cursor: pointer; }
+    .island-marker:hover .island-dot { stroke: #fef08a; stroke-width: 1.8; }
+    .island-halo {
+      fill: #fbbf24; opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .island-dot {
+      stroke: #0b0d12; stroke-width: 1.2;
+      transition: fill 0.25s ease;
+    }
+    .island-flame {
+      fill: #fff7d6; opacity: 0; pointer-events: none;
+      filter: drop-shadow(0 0 4px #f59e0b);
+      transition: opacity 0.3s ease;
+    }
+    .island-label {
+      font-size: 11px; font-weight: 600; fill: #9ca3af;
+      paint-order: stroke; stroke: #0b0d12; stroke-width: 3px; stroke-linejoin: round;
+      pointer-events: none; transition: fill 0.25s ease;
+    }
+    .island-marker.lit .island-label { fill: #fde68a; }
+    .island-marker.lit .island-flame { opacity: 1; }
 
     /* 22縣市快速點選/排行 */
     .city-list {
@@ -240,7 +264,7 @@
     .modal h4 { margin: 0 0 6px; color: #fde68a; font-size: 17px; }
     .modal-hint { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
 
-    /* ================= 高質感電子白蠟燭全螢幕模式 ================= */
+    /* ================= 高質感電子白蠟燭（風中殘燭・守護模式提亮光暈） ================= */
     #view-candle {
       position: fixed; inset: 0; background: #090b10; z-index: 40;
       overflow: hidden; touch-action: none; user-select: none;
@@ -266,31 +290,51 @@
 
     .candle-stage {
       position: relative; width: 100%; flex: 1; display: flex;
-      align-items: flex-end; justify-content: center; padding-bottom: 132px;
+      align-items: flex-end; justify-content: center; padding-bottom: 136px;
     }
     .candle-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+
     .flame-box {
-      position: relative; width: 84px; height: 112px; display: flex;
+      position: relative; width: 100px; height: 118px; display: flex;
       align-items: flex-end; justify-content: center; cursor: pointer;
-      transform-origin: bottom center; transition: transform 0.14s ease-out;
-      margin-bottom: -4px; z-index: 4;
+      margin-bottom: -8px; z-index: 4;
     }
     .ambient-glow {
-      position: absolute; left: 50%; top: 62%; width: 340px; height: 340px;
-      margin-left: -170px; margin-top: -170px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 186, 98, 0.42) 0%, rgba(255, 152, 56, 0.16) 40%, rgba(255, 152, 56, 0) 72%);
-      pointer-events: none; transition: opacity 0.4s, transform 0.3s;
+      position: absolute; left: 50%; top: 68%; width: 360px; height: 360px;
+      margin-left: -180px; margin-top: -180px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 190, 102, 0.44) 0%, rgba(255, 148, 52, 0.16) 42%, rgba(255, 148, 52, 0) 72%);
+      pointer-events: none; will-change: transform, opacity;
+      transition: background 0.5s ease;
     }
     .theme-warm .ambient-glow {
       background: radial-gradient(circle, rgba(255, 174, 82, 0.38) 0%, rgba(255, 165, 76, 0.14) 44%, rgba(246, 242, 235, 0) 72%);
     }
-    .flame-svg {
-      width: 68px; height: 96px; overflow: visible; position: relative; z-index: 2;
-      animation: flameSway 2.4s infinite ease-in-out;
-      filter: drop-shadow(0 0 14px rgba(255, 150, 40, 0.55));
-      transition: opacity 0.35s ease;
+
+    /* 守護模式：光暈更亮更飽滿、火苗外緣輝光與蠟身透光同步增強 */
+    #view-candle.guard-active .ambient-glow {
+      background: radial-gradient(circle,
+        rgba(255, 224, 145, 0.72) 0%,
+        rgba(255, 176, 68, 0.34) 38%,
+        rgba(255, 145, 36, 0.12) 62%,
+        rgba(255, 145, 36, 0) 78%);
     }
-    .candle-off .flame-svg, .candle-off .ambient-glow { opacity: 0 !important; }
+    #view-candle.theme-warm.guard-active .ambient-glow {
+      background: radial-gradient(circle,
+        rgba(255, 198, 92, 0.62) 0%,
+        rgba(255, 168, 66, 0.28) 42%,
+        rgba(246, 242, 235, 0) 76%);
+    }
+    .flame-svg {
+      width: 72px; height: 106px; overflow: visible; position: relative; z-index: 2;
+      transform-origin: 50% 94%;
+      filter: drop-shadow(0 0 16px rgba(255, 155, 45, 0.6));
+      will-change: transform, opacity;
+      transition: filter 0.5s ease;
+    }
+    #view-candle.guard-active .flame-svg {
+      filter: drop-shadow(0 0 26px rgba(255, 195, 80, 0.92));
+    }
+    .candle-off .flame-svg, .candle-off .ambient-glow, .candle-off .wick-ember { opacity: 0 !important; }
 
     .smoke {
       position: absolute; z-index: 5; bottom: 14px; width: 10px; height: 10px; border-radius: 50%;
@@ -299,11 +343,21 @@
     .smoke.rise { animation: smokeRise 1.6s ease-out forwards; }
 
     .wick {
-      width: 3.5px; height: 11px; border-radius: 2px;
-      background: linear-gradient(to bottom, #3b2f26, #6e5846);
+      position: relative; width: 4px; height: 15px; border-radius: 2px 2px 1px 1px;
+      background: linear-gradient(to bottom, #2a201a, #634f40);
       margin-bottom: -5px; z-index: 3;
+      transform: rotate(3deg);
     }
+    .wick-ember {
+      position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
+      width: 6px; height: 6px; border-radius: 50%;
+      background: radial-gradient(circle, #fff3c4 0%, #ff5a1f 55%, #b91c1c 100%);
+      box-shadow: 0 0 10px 2px rgba(255, 90, 31, 0.9);
+      opacity: 0.35; pointer-events: none; will-change: opacity, transform;
+    }
+
     .wax-body {
+      --wax-glow: 1;
       width: 104px; height: 210px; border-radius: 10px 10px 8px 8px;
       position: relative; z-index: 2;
       background: linear-gradient(to right,
@@ -315,12 +369,19 @@
     .wax-body::after {
       content: ""; position: absolute; inset: 0; border-radius: inherit;
       background: linear-gradient(to bottom,
-        rgba(255, 176, 82, 0.46) 0%,
-        rgba(255, 196, 120, 0.18) 38%,
+        rgba(255, 176, 82, 0.48) 0%,
+        rgba(255, 196, 120, 0.2) 38%,
         rgba(255, 196, 120, 0) 72%);
-      pointer-events: none; transition: opacity 0.4s ease;
+      opacity: var(--wax-glow);
+      pointer-events: none;
     }
-    .candle-off .wax-body::after { opacity: 0; }
+    #view-candle.guard-active .wax-body::after {
+      background: linear-gradient(to bottom,
+        rgba(255, 196, 102, 0.68) 0%,
+        rgba(255, 206, 130, 0.28) 44%,
+        rgba(255, 196, 120, 0) 78%);
+    }
+    .candle-off .wax-body::after { opacity: 0 !important; }
     .wax-top {
       position: absolute; top: -7px; left: 0; width: 100%; height: 14px; border-radius: 50%;
       background: radial-gradient(ellipse at 50% 55%, #f7dec0 0%, #e5dccf 62%, #d8cfc2 100%);
@@ -330,26 +391,21 @@
       background: radial-gradient(ellipse at center, #ebe6dd 0%, #dcd6cb 75%, #ccc5b9 100%);
     }
 
-    @keyframes flameSway {
-      0%, 100% { transform: scale(1, 1) rotate(-0.8deg); }
-      35% { transform: scale(0.97, 1.03) rotate(1.2deg); }
-      70% { transform: scale(1.02, 0.98) rotate(-0.6deg); }
-    }
     @keyframes smokeRise {
       0% { opacity: 0.7; transform: translateY(0) scale(1); }
       100% { opacity: 0; transform: translateY(-90px) translateX(18px) scale(3.5); }
     }
 
     .candle-hud {
-      position: fixed; bottom: 16px; left: 0; right: 0; z-index: 60;
+      position: fixed; bottom: 14px; left: 0; right: 0; z-index: 60;
       display: flex; flex-direction: column; align-items: center; gap: 6px;
       transition: opacity 0.3s; padding: 0 12px; text-align: center;
     }
     .pure-mode .candle-hud, .pure-mode .topbar, .pure-mode .candle-header { opacity: 0; pointer-events: none; }
-    .hud-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+    .hud-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
     .hud-btn {
       background: rgba(255,255,255,0.1); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.18);
-      padding: 6px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
     }
     .hud-btn.on { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fde68a; }
     .hud-sub { font-size: 12px; color: #9ca3af; }
@@ -404,7 +460,7 @@
 
       <div class="grid">
         <div class="panel">
-          <h3>台灣 22 縣市燭光分佈（含澎金馬與離島，點擊即可點燈）</h3>
+          <h3>台灣 22 縣市燭光分佈（含澎金馬、小琉球、蘭嶼，點擊即可點燈）</h3>
           <div id="map-box"><span style="color:var(--muted);font-size:13px;">地圖載入中...</span></div>
         </div>
         <div class="panel">
@@ -466,46 +522,55 @@
     </div>
   </section>
 
-  <!-- 分頁四：高質感電子白蠟燭（支援單機離線、12 小時變短與暖紙/夜空切換） -->
-  <section id="view-candle" class="view theme-warm">
+  <!-- 分頁四：高質感電子白蠟燭（預設風中晃動，【守護模式】平靜燃燒並提亮光暈） -->
+  <section id="view-candle" class="view">
     <div class="candle-header">
-      <div class="candle-eyebrow">早晚點燃，守護 110</div>
+      <div class="candle-eyebrow">風中微光，終究不熄</div>
       <h2 class="candle-title">電子白蠟燭</h2>
     </div>
     <div class="candle-stage" id="candle-stage">
       <div class="candle-wrap">
-        <div class="flame-box" id="flame-box" title="點擊點燃/熄滅">
+        <div class="flame-box" id="flame-box" title="點擊點燃/熄滅，左右滑動可吹風">
           <div class="ambient-glow" id="ambient-glow"></div>
           <div class="smoke" id="smoke"></div>
-          <svg class="flame-svg" viewBox="0 0 80 112" aria-hidden="true">
+          <svg class="flame-svg" id="flame-svg" viewBox="0 0 80 116" aria-hidden="true">
             <defs>
               <radialGradient id="flameOuterGrad" cx="50%" cy="66%" r="54%">
-                <stop offset="0%" stop-color="#fff8dc" />
-                <stop offset="42%" stop-color="#ffb84d" />
-                <stop offset="78%" stop-color="#f27d24" />
-                <stop offset="100%" stop-color="#d9581a" stop-opacity="0.72" />
+                <stop offset="0%" stop-color="#fffdf2" />
+                <stop offset="38%" stop-color="#ffd074" />
+                <stop offset="74%" stop-color="#f27d24" />
+                <stop offset="100%" stop-color="#c94b14" stop-opacity="0.65" />
               </radialGradient>
-              <radialGradient id="flameCoreGrad" cx="50%" cy="72%" r="45%">
+              <radialGradient id="flameCoreGrad" cx="50%" cy="72%" r="44%">
                 <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="55%" stop-color="#fff0b8" stop-opacity="0.9" />
+                <stop offset="58%" stop-color="#fff4c9" stop-opacity="0.92" />
                 <stop offset="100%" stop-color="#ffae38" stop-opacity="0" />
               </radialGradient>
+              <radialGradient id="flameBlueGrad" cx="50%" cy="85%" r="50%">
+                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.72" />
+                <stop offset="60%" stop-color="#60a5fa" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+              </radialGradient>
             </defs>
-            <path d="M40 8 C54 32, 64 56, 62 76 C60 95, 51 106, 40 106 C29 106, 20 95, 18 76 C16 56, 26 32, 40 8 Z"
+            <path d="M40 6 C54 32, 64 58, 61 80 C59 99, 51 110, 40 110 C29 110, 21 99, 19 80 C16 58, 26 32, 40 6 Z"
                   fill="url(#flameOuterGrad)" />
-            <path d="M40 42 C48 58, 52 72, 50 85 C49 95, 45 101, 40 101 C35 101, 31 95, 30 85 C28 72, 32 58, 40 42 Z"
+            <path d="M40 36 C48 56, 52 72, 50 88 C49 98, 45 104, 40 104 C35 104, 31 98, 30 88 C28 72, 32 56, 40 36 Z"
                   fill="url(#flameCoreGrad)" />
+            <ellipse cx="40" cy="103" rx="14" ry="9" fill="url(#flameBlueGrad)" />
           </svg>
         </div>
-        <div class="wick"></div>
+        <div class="wick">
+          <div class="wick-ember" id="wick-ember"></div>
+        </div>
         <div class="wax-body" id="wax-body"><div class="wax-top"></div></div>
       </div>
     </div>
     <div class="candle-hud">
-      <div class="hud-burn" id="candle-burn-status">這盞燈正在為大家亮著。</div>
-      <div class="hud-sub">全台已點亮 <strong id="candle-total">0</strong> 盞 ｜ 輕點空白處切換純淨模式</div>
+      <div class="hud-burn" id="candle-burn-status">風中微光，終究不熄。</div>
+      <div class="hud-sub">全台已點亮 <strong id="candle-total">0</strong> 盞 ｜ 左右滑動吹風・輕點空白處切換純淨模式</div>
       <div class="hud-btns">
-        <button class="hud-btn on" id="btn-candle-theme">背景：暖紙</button>
+        <button class="hud-btn" id="btn-guard-mode">守護模式：關</button>
+        <button class="hud-btn" id="btn-candle-theme">背景：夜空</button>
         <button class="hud-btn" id="btn-wakelock">螢幕恆亮：關</button>
         <button class="hud-btn" id="btn-glow">光暈：中</button>
         <button class="hud-btn" id="btn-fullscreen">全螢幕</button>
@@ -549,8 +614,8 @@
 
   <script type="module">
     /**
-     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖、早晚各 1 盞與 12 小時燃燒變短、獨立守護留言板（最新 30 則）、十年殉職紀念牆時間軸（含分類篩選與連動點燈）、高質感電子白蠟燭與 PWA 離線註冊
-     * 產生時間：2026-12-20 15:29
+     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含澎湖、金門、馬祖、小琉球、蘭嶼獨立燭光圖示綁定同亮）、早晚各 1 盞與 12 小時燃燒變短、獨立守護留言板（最新 30 則）、十年殉職紀念牆時間軸、預設風中殘燭不熄＋【守護模式】平靜燃燒並提亮光暈引擎、PWA 離線註冊
+     * 產生時間：2026-12-20 15:56
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -579,7 +644,7 @@
     ];
     const normalizeCity = (name) => (name || '').replace(/^台/, '臺');
 
-    // 十年殉職案件紀念牆靜態資料（不佔用 Firebase 流量，離線可讀）
+    // 十年殉職案件紀念牆靜態資料
     const MEMORIAL_CASES = [
       {
         date: "2026/06/23",
@@ -700,7 +765,6 @@
     };
     let db = null;
 
-    // 吐司提示
     const toastEl = document.getElementById('toast');
     function showToast(msg) {
       toastEl.textContent = msg;
@@ -802,7 +866,6 @@
       }).join('');
     }
 
-    // 渲染十年殉職紀念牆與分類篩選
     let currentMemorialFilter = '全部';
     const MEMORIAL_CATEGORIES = ['全部', '暴力殺警', '毒駕衝撞', '執勤車禍', '勤務過勞'];
 
@@ -857,7 +920,6 @@
     renderMemorialFilters();
     renderMemorialTimeline();
 
-    // 預設祝福與字數統計綁定
     const modalTextEl = document.getElementById('msg-input');
     const modalCharEl = document.getElementById('modal-char-count');
     const boardTextEl = document.getElementById('board-text');
@@ -875,8 +937,25 @@
       boardCharEl.textContent = `${boardTextEl.value.length} / 50`;
     };
 
-    // ================= 4. 純台灣 22 縣市向量地圖（無大陸地區，完整納入澎金馬琉球蘭嶼） =================
+    // ================= 4. 純台灣 22 縣市向量地圖（含澎金馬、小琉球、蘭嶼獨立圖示綁定同亮） =================
+    const ISLANDS = [
+      { name: '馬祖',   city: '連江縣', coords: [119.95, 26.16], dx: 0,   dy: 17, anchor: 'middle' },
+      { name: '金門',   city: '金門縣', coords: [118.38, 24.44], dx: 0,   dy: 17, anchor: 'middle' },
+      { name: '澎湖',   city: '澎湖縣', coords: [119.57, 23.57], dx: 0,   dy: 17, anchor: 'middle' },
+      { name: '小琉球', city: '屏東縣', coords: [120.37, 22.34], dx: -11, dy: 4,  anchor: 'end' },
+      { name: '蘭嶼',   city: '臺東縣', coords: [121.55, 22.05], dx: 11,  dy: 4,  anchor: 'start' }
+    ];
+
     let mapPaths = null;
+    let islandGroups = null;
+
+    function getCityFillColor(cityName, maxVal) {
+      const c = state.counts[cityName] || 0;
+      if (c === 0) return '#1f2937';
+      const ratio = Math.min(1, c / maxVal);
+      return d3.interpolateRgb('#78350f', '#fbbf24')(0.25 + ratio * 0.75);
+    }
+
     async function initMap() {
       if (typeof d3 === 'undefined' || typeof topojson === 'undefined') {
         document.getElementById('map-box').innerHTML = '<span style="color:var(--muted);font-size:13px;">離線狀態無法載入地圖，請使用右側縣市列表或切換至手持白蠟燭。</span>';
@@ -897,7 +976,7 @@
         const proj = d3.geoMercator().fitExtent([[14, 14], [width - 14, height - 14]], taiwanBounds);
         const path = d3.geoPath().projection(proj);
 
-        mapPaths = svg.selectAll('path')
+        mapPaths = svg.selectAll('path.county')
           .data(geo.features)
           .enter()
           .append('path')
@@ -909,6 +988,32 @@
           });
 
         mapPaths.append('title').text(d => normalizeCity(d.properties.COUNTYNAME));
+
+        // 疊加五大離島互動燭光圖示（與所屬縣市綁定同亮）
+        islandGroups = svg.selectAll('g.island-marker')
+          .data(ISLANDS)
+          .enter()
+          .append('g')
+          .attr('class', 'island-marker')
+          .attr('transform', d => {
+            const [x, y] = proj(d.coords);
+            return `translate(${x.toFixed(1)}, ${y.toFixed(1)})`;
+          })
+          .on('click', (_, d) => openLightModal(d.city));
+
+        islandGroups.append('circle').attr('class', 'island-halo').attr('r', 12);
+        islandGroups.append('circle').attr('class', 'island-dot').attr('r', 5.5);
+        islandGroups.append('path')
+          .attr('class', 'island-flame')
+          .attr('d', 'M0,-10 C2.6,-6.5 3.6,-3.8 3.2,-1.6 C2.9,0.2 1.6,1.2 0,1.2 C-1.6,1.2 -2.9,0.2 -3.2,-1.6 C-3.6,-3.8 -2.6,-6.5 0,-10 Z');
+        islandGroups.append('text')
+          .attr('class', 'island-label')
+          .attr('x', d => d.dx)
+          .attr('y', d => d.dy)
+          .attr('text-anchor', d => d.anchor)
+          .text(d => d.name);
+        islandGroups.append('title').text(d => `${d.name}（${d.city}）`);
+
         updateMapColors();
       } catch {
         document.getElementById('map-box').innerHTML = '<span style="color:var(--muted);font-size:13px;">地圖載入失敗，請直接點擊下方縣市名稱點燈。</span>';
@@ -916,15 +1021,25 @@
     }
 
     function updateMapColors() {
-      if (!mapPaths) return;
       const maxVal = Math.max(1, ...Object.values(state.counts));
-      mapPaths.attr('fill', d => {
-        const name = normalizeCity(d.properties.COUNTYNAME);
-        const c = state.counts[name] || 0;
-        if (c === 0) return '#1f2937';
-        const ratio = Math.min(1, c / maxVal);
-        return d3.interpolateRgb('#78350f', '#fbbf24')(0.25 + ratio * 0.75);
-      });
+
+      if (mapPaths) {
+        mapPaths.attr('fill', d => getCityFillColor(normalizeCity(d.properties.COUNTYNAME), maxVal));
+      }
+
+      if (islandGroups) {
+        islandGroups.classed('lit', d => (state.counts[d.city] || 0) > 0);
+        islandGroups.select('.island-dot')
+          .attr('fill', d => getCityFillColor(d.city, maxVal));
+        islandGroups.select('.island-halo')
+          .attr('opacity', d => {
+            const c = state.counts[d.city] || 0;
+            if (c === 0) return 0;
+            return (0.22 + Math.min(1, c / maxVal) * 0.35).toFixed(2);
+          });
+        islandGroups.select('title')
+          .text(d => `${d.name}（${d.city}）：${(state.counts[d.city] || 0).toLocaleString()} 盞`);
+      }
     }
     initMap();
 
@@ -997,7 +1112,6 @@
     document.getElementById('go-messages-btn').onclick = () => switchTab('messages');
     document.getElementById('go-memorial-btn').onclick = () => switchTab('memorial');
 
-    // 點燈彈窗送出
     document.getElementById('submit-light-btn').onclick = async () => {
       if (isSubmitting) return;
       const slot = getTaiwanSlotInfo();
@@ -1042,7 +1156,6 @@
       }
     };
 
-    // 守護留言板獨立送出（含 15 秒防洗版冷卻）
     document.getElementById('board-submit-btn').onclick = async () => {
       if (!db) {
         showToast('目前為離線狀態，無法送出留言');
@@ -1073,7 +1186,6 @@
       }
     };
 
-    // 複製分享文案
     document.getElementById('copy-share-btn').onclick = async () => {
       const shareText = `早晚點燃，守護 110 🕯️\n我在「1224 平安夜用燭光守護基層警察」點亮了一盞 12 小時守護燭光（全台已累計 ${state.total} 盞）。\n12/24 晚上 20:00-21:00，一起用微光守護我們的守護者。\n#1224平安夜 #用燭光守護基層警察\n${location.origin}${location.pathname}`;
       try {
@@ -1092,27 +1204,167 @@
       document.getElementById('view-memorial').classList.toggle('active', tab === 'memorial');
       document.getElementById('view-candle').classList.toggle('active', tab === 'candle');
       window.scrollTo({ top: 0, behavior: 'instant' });
+      if (tab === 'candle') {
+        resetToWindyDefault();
+      }
     }
     document.getElementById('tab-map').onclick = () => switchTab('map');
     document.getElementById('tab-messages').onclick = () => switchTab('messages');
     document.getElementById('tab-memorial').onclick = () => switchTab('memorial');
     document.getElementById('tab-candle').onclick = () => switchTab('candle');
 
-    if (new URLSearchParams(location.search).get('mode') === 'candle') {
-      switchTab('candle');
-    }
-
-    // ================= 7. 高質感電子白蠟燭互動 ＋ 12 小時慢慢變短動畫 =================
+    // ================= 7. 電子白蠟燭：預設風中晃動 ＋【守護模式】平靜燃燒與光暈強化 =================
     const candleView = document.getElementById('view-candle');
+    const candleEyebrow = candleView.querySelector('.candle-eyebrow');
     const flameBox = document.getElementById('flame-box');
+    const flameSvg = document.getElementById('flame-svg');
+    const wickEmber = document.getElementById('wick-ember');
     const smokeEl = document.getElementById('smoke');
     const glowEl = document.getElementById('ambient-glow');
     const waxBody = document.getElementById('wax-body');
     const heroBurnEl = document.getElementById('hero-burn-status');
     const candleBurnEl = document.getElementById('candle-burn-status');
+    const guardBtn = document.getElementById('btn-guard-mode');
 
     let isLit = true;
     let hasAutoExtinguished = false;
+    let guardianMode = false; // false = 預設風中晃動, true = 守護模式（平靜＋明亮光暈）
+
+    const glowLevels = [
+      { label: '光暈：弱', opacity: 0.48, scale: 0.85 },
+      { label: '光暈：中', opacity: 0.88, scale: 1.05 },
+      { label: '光暈：強', opacity: 1.0,  scale: 1.35 }
+    ];
+    let glowIdx = 1;
+
+    const windPhys = {
+      gustActive: false,
+      gustStart: 0,
+      gustDuration: 0,
+      gustDir: -1,
+      gustStrength: 0,
+      nextGustAt: performance.now() + 1200,
+      manualWind: 0,
+      deviceTilt: 0,
+      smoothWind: 0,
+      smoothIntensity: 0,
+      guardBoost: 0
+    };
+
+    function scheduleNextGust(delayMs) {
+      windPhys.nextGustAt = performance.now() + (delayMs ?? (7500 + Math.random() * 5500));
+    }
+
+    function triggerWindGust(dir, strength, durationMs) {
+      windPhys.gustActive = true;
+      windPhys.gustStart = performance.now();
+      windPhys.gustDir = dir ?? (Math.random() < 0.55 ? -1 : 1);
+      windPhys.gustStrength = strength ?? (0.78 + Math.random() * 0.22);
+      windPhys.gustDuration = durationMs ?? (4600 + Math.random() * 2400);
+    }
+
+    function resetToWindyDefault() {
+      guardianMode = false;
+      guardBtn.textContent = '守護模式：關';
+      guardBtn.classList.remove('on');
+      candleView.classList.remove('guard-active');
+      if (candleEyebrow) candleEyebrow.textContent = '風中微光，終究不熄';
+      triggerWindGust(-1, 0.85, 5000);
+      updateBurnProgress();
+    }
+
+    function computeGustEnvelope(p) {
+      if (p < 0.14) {
+        const u = p / 0.14;
+        return u * u * (3 - 2 * u);
+      } else if (p < 0.58) {
+        const u = (p - 0.14) / 0.44;
+        const wave = 0.72 + 0.28 * Math.sin(u * Math.PI * 3.2);
+        return Math.max(0.45, Math.min(1, wave));
+      } else {
+        const u = (p - 0.58) / 0.42;
+        return Math.pow(1 - u, 1.8);
+      }
+    }
+
+    function animateFlame(now) {
+      if (isLit) {
+        const t = now * 0.001;
+        let autoWind = 0;
+
+        if (!guardianMode) {
+          const ambientBreeze = Math.sin(t * 1.7) * 0.22 + Math.cos(t * 3.1) * 0.12;
+          if (!windPhys.gustActive && now >= windPhys.nextGustAt) {
+            triggerWindGust();
+          }
+          if (windPhys.gustActive) {
+            const p = (now - windPhys.gustStart) / windPhys.gustDuration;
+            if (p >= 1) {
+              windPhys.gustActive = false;
+              scheduleNextGust();
+            } else {
+              const env = computeGustEnvelope(p);
+              const turbulence = 1 + 0.22 * Math.sin(t * 21.5) + 0.14 * Math.cos(t * 33.1);
+              autoWind = windPhys.gustDir * windPhys.gustStrength * env * turbulence;
+            }
+          }
+          autoWind += ambientBreeze;
+        }
+
+        windPhys.manualWind *= guardianMode ? 0.8 : 0.93;
+        if (Math.abs(windPhys.manualWind) < 0.005) windPhys.manualWind = 0;
+
+        const targetWind = guardianMode
+          ? windPhys.deviceTilt * 0.12
+          : Math.max(-1.15, Math.min(1.15, autoWind + windPhys.manualWind + windPhys.deviceTilt * 0.45));
+        const targetIntensity = guardianMode ? 0 : Math.min(1, Math.abs(targetWind));
+
+        const lerpWind = targetIntensity > windPhys.smoothIntensity ? 0.18 : 0.06;
+        windPhys.smoothWind += (targetWind - windPhys.smoothWind) * lerpWind;
+        windPhys.smoothIntensity += (targetIntensity - windPhys.smoothIntensity) * lerpWind;
+
+        const w = windPhys.smoothWind;
+        const inten = windPhys.smoothIntensity;
+
+        const microSway = guardianMode
+          ? Math.sin(t * 2.0) * 0.55
+          : Math.sin(t * 3.1) * 1.4 + Math.sin(t * 7.3) * 0.8;
+        const struggleJitter = inten * (Math.sin(t * 26.0) * 6.5 + Math.cos(t * 39.0) * 4.2);
+
+        const rotDeg = w * 42 + microSway + struggleJitter;
+        const skewDeg = -w * 34 - struggleJitter * 0.45;
+
+        const breathY = Math.sin(t * (guardianMode ? 2.4 : 4.2)) * (guardianMode ? 0.015 : 0.025);
+        const strugglePulse = inten * (Math.sin(t * 29.0) * 0.09);
+        const scaleY = Math.max(0.30, 1.0 - inten * 0.62 + breathY + strugglePulse);
+        const scaleX = Math.max(0.58, 1.0 - inten * 0.18 + Math.sin(t * 17.5) * inten * 0.14);
+        const shiftX = w * 9;
+        const shiftY = inten * 8;
+
+        flameSvg.style.transform = `translate(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px) rotate(${rotDeg.toFixed(1)}deg) skewX(${skewDeg.toFixed(1)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+        const flameOpacity = Math.max(0.72, 1.0 - inten * 0.22 + Math.sin(t * 31.0) * inten * 0.08);
+        flameSvg.style.opacity = flameOpacity.toFixed(3);
+
+        const emberOpacity = Math.min(1, 0.25 + inten * 0.75 + Math.sin(t * 18.0) * 0.05);
+        wickEmber.style.opacity = emberOpacity.toFixed(3);
+        wickEmber.style.transform = `translateX(-50%) scale(${(0.9 + inten * 0.35).toFixed(2)})`;
+
+        // 守護模式開啟時，光暈平滑放大並顯著提亮
+        windPhys.guardBoost += ((guardianMode ? 1 : 0) - windPhys.guardBoost) * 0.05;
+        const gb = windPhys.guardBoost;
+        const g = glowLevels[glowIdx];
+        const calmBreath = Math.sin(t * 2.2) * 0.04 * gb;
+        const dynGlowOpacity = Math.min(1, Math.max(0.18,
+          g.opacity * (1 - inten * 0.52 + Math.sin(t * 22.0) * inten * 0.08) + gb * 0.28
+        ));
+        const dynGlowScale = g.scale * (1 - inten * 0.34) * (1 + gb * 0.34 + calmBreath);
+        glowEl.style.opacity = dynGlowOpacity.toFixed(3);
+        glowEl.style.transform = `translate(${(w * 14).toFixed(1)}px, ${(inten * 12).toFixed(1)}px) scale(${dynGlowScale.toFixed(3)})`;
+        waxBody.style.setProperty('--wax-glow', Math.min(1, Math.max(0.28, 1 - inten * 0.55 + gb * 0.2)).toFixed(2));
+      }
+      requestAnimationFrame(animateFlame);
+    }
+    requestAnimationFrame(animateFlame);
 
     function triggerSmoke() {
       smokeEl.classList.remove('rise');
@@ -1129,12 +1381,13 @@
     function updateBurnProgress() {
       const rec = loadVigilRecord();
       const slot = getTaiwanSlotInfo();
+      const modePhrase = guardianMode ? '守護模式開啟・燭光平靜明亮燃燒中' : '風中微光，終究不熄';
 
       if (!rec.lastLitAt) {
         waxBody.style.height = `${MAX_WAX_H}px`;
         heroBurnEl.textContent = `目前為${slot.label}・尚未點燈，歡迎點亮 12 小時守護燭光`;
         candleBurnEl.textContent = isLit
-          ? '這盞燈正在為大家亮著。'
+          ? `${modePhrase}。`
           : '白蠟燭已熄滅・點擊燭芯可重新點燃';
         return;
       }
@@ -1151,7 +1404,7 @@
         const cityTag = rec.lastCity ? `（${rec.lastCity}）` : '';
         heroBurnEl.textContent = `🕯️ 您的守護燭光${cityTag}燃燒中・剩餘 ${timeStr}`;
         candleBurnEl.textContent = isLit
-          ? `這盞燈正在為大家亮著・剩餘 ${timeStr}`
+          ? `${modePhrase}・剩餘 ${timeStr}`
           : `燭光暫時熄滅（剩餘 ${timeStr}）・點擊燭芯復燃`;
         return;
       }
@@ -1160,7 +1413,7 @@
         waxBody.style.height = `${MAX_WAX_H}px`;
         heroBurnEl.textContent = `上一盞燭光已圓滿燃盡・${rec.slots[slot.key] ? slot.nextHint + '可再續點' : '現在可續點下一盞！'}`;
         candleBurnEl.textContent = isLit
-          ? '這盞燈正在為大家亮著。'
+          ? `${modePhrase}。`
           : '白蠟燭已熄滅・點擊燭芯可重新點燃';
       } else {
         waxBody.style.height = `${MIN_WAX_H}px`;
@@ -1193,29 +1446,63 @@
       updateBurnProgress();
     });
 
-    document.getElementById('candle-stage').addEventListener('click', () => {
-      document.body.classList.toggle('pure-mode');
+    let touchStartX = null;
+    let didSwipe = false;
+    candleView.addEventListener('touchstart', e => {
+      touchStartX = e.touches[0].clientX;
+      didSwipe = false;
     });
-
-    let startX = null;
-    candleView.addEventListener('touchstart', e => startX = e.touches[0].clientX);
     candleView.addEventListener('touchmove', e => {
-      if (startX === null || !isLit) return;
-      const dx = Math.max(-28, Math.min(28, (e.touches[0].clientX - startX) * 0.25));
-      flameBox.style.transform = `skewX(${-dx}deg) rotate(${dx * 0.5}deg)`;
+      if (touchStartX === null || !isLit || guardianMode) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 10) didSwipe = true;
+      windPhys.manualWind = Math.max(-1.1, Math.min(1.1, dx / 110));
     });
-    candleView.addEventListener('touchend', () => {
-      startX = null;
-      flameBox.style.transform = 'skewX(0deg) rotate(0deg)';
+    candleView.addEventListener('touchend', () => { touchStartX = null; });
+
+    let mouseStartX = null;
+    candleView.addEventListener('mousedown', e => {
+      mouseStartX = e.clientX;
+      didSwipe = false;
+    });
+    window.addEventListener('mousemove', e => {
+      if (mouseStartX === null || !isLit || guardianMode) return;
+      const dx = e.clientX - mouseStartX;
+      if (Math.abs(dx) > 10) didSwipe = true;
+      windPhys.manualWind = Math.max(-1.1, Math.min(1.1, dx / 120));
+    });
+    window.addEventListener('mouseup', () => { mouseStartX = null; });
+
+    document.getElementById('candle-stage').addEventListener('click', () => {
+      if (didSwipe) { didSwipe = false; return; }
+      document.body.classList.toggle('pure-mode');
     });
 
     window.addEventListener('deviceorientation', (e) => {
       if (!isLit || e.gamma == null) return;
-      const tilt = Math.max(-20, Math.min(20, e.gamma * 0.5));
-      flameBox.style.transform = `rotate(${-tilt}deg)`;
+      windPhys.deviceTilt = Math.max(-1, Math.min(1, -e.gamma / 45));
     });
 
-    // 背景主題切換（暖紙 / 夜空）
+    // 【守護模式】開關：開啟後歸於平靜並強化明亮光暈
+    guardBtn.onclick = (e) => {
+      e.stopPropagation();
+      guardianMode = !guardianMode;
+      guardBtn.textContent = guardianMode ? '守護模式：開' : '守護模式：關';
+      guardBtn.classList.toggle('on', guardianMode);
+      candleView.classList.toggle('guard-active', guardianMode);
+      if (guardianMode) {
+        windPhys.gustActive = false;
+        windPhys.manualWind = 0;
+        if (candleEyebrow) candleEyebrow.textContent = '雙手護燭，平安守護 110';
+        showToast('🛡️ 已開啟守護模式，為燭光擋風、綻放溫暖微光');
+      } else {
+        if (candleEyebrow) candleEyebrow.textContent = '風中微光，終究不熄';
+        triggerWindGust();
+      }
+      updateBurnProgress();
+    };
+
+    // 背景主題切換（夜空 / 暖紙）
     const themeBtn = document.getElementById('btn-candle-theme');
     themeBtn.onclick = (e) => {
       e.stopPropagation();
@@ -1248,19 +1535,10 @@
     };
 
     // 三段光暈亮度
-    const glowLevels = [
-      { label: '光暈：弱', opacity: 0.45, scale: 0.85 },
-      { label: '光暈：中', opacity: 0.85, scale: 1.05 },
-      { label: '光暈：強', opacity: 1.0,  scale: 1.35 }
-    ];
-    let glowIdx = 1;
     document.getElementById('btn-glow').onclick = (e) => {
       e.stopPropagation();
       glowIdx = (glowIdx + 1) % glowLevels.length;
-      const g = glowLevels[glowIdx];
-      e.target.textContent = g.label;
-      glowEl.style.opacity = g.opacity;
-      glowEl.style.transform = `scale(${g.scale})`;
+      e.target.textContent = glowLevels[glowIdx].label;
     };
 
     // 全螢幕切換
@@ -1272,6 +1550,10 @@
         document.exitFullscreen?.();
       }
     };
+
+    if (new URLSearchParams(location.search).get('mode') === 'candle') {
+      switchTab('candle');
+    }
 
     // ================= 8. 註冊 PWA Service Worker =================
     if ('serviceWorker' in navigator) {
