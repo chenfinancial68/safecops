@@ -1,0 +1,9 @@
+{
+  "_comment": "功能：PWA 應用程式設定檔（全螢幕純黑主題） | 產生時間：2026-12-20 09:52",
+  "name": "1224 燭光守護",
+  "short_name": "燭光守護",
+  "start_url": "./index.html?mode=candle",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
