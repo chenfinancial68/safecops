@@ -1,13 +1,13 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣22縣市含澎金馬琉球蘭嶼、無大陸地區）＋ 手機單機電子白蠟燭（已整合 safecops Firebase Realtime Database 13.5.1、PWA 離線快取、?mode=candle 直達單機模式）
-  產生時間：2026-12-20 10:25
+  功能：1224 平安夜全台點燈地圖（純台灣22縣市含澎金馬琉球蘭嶼、無大陸地區）＋ 早晚各1盞守護110機制（12小時燃燒倒數與蠟燭變短動畫）＋ 手機單機電子白蠟燭（已整合 safecops Firebase Realtime Database 13.5.1、PWA 離線快取、?mode=candle 直達單機模式）
+  產生時間：2026-12-20 10:39
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>1224 平安夜｜用燭光守護基層警察</title>
+  <title>1224 平安夜｜早晚點燃，守護 110</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#000000" />
   <style>
@@ -52,21 +52,32 @@
     /* 狀態橫幅 */
     .status-pill {
       display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px;
-      background: var(--amber-soft); color: #fcd34d; margin-bottom: 10px;
+      background: var(--amber-soft); color: #fcd34d; margin-bottom: 8px;
     }
 
-    /* 數據儀表板 */
+    /* 數據儀表板與守護標語 */
     .hero-card {
       background: linear-gradient(145deg, #161b26, #10131a);
       border: 1px solid var(--border); border-radius: 16px; padding: 18px; text-align: center;
       margin-bottom: 16px;
     }
+    .slogan-title {
+      font-size: 17px; font-weight: 700; color: #fef3c7; margin: 4px 0 4px; letter-spacing: 0.8px;
+    }
+    .slogan-sub {
+      font-size: 12px; color: var(--muted); margin: 0 0 12px; line-height: 1.5;
+    }
     .total-label { font-size: 13px; color: var(--muted); }
     .total-num {
-      font-size: 42px; font-weight: 800; color: #fbbf24; margin: 4px 0;
+      font-size: 42px; font-weight: 800; color: #fbbf24; margin: 2px 0 6px;
       text-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
     }
-    .hero-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    .personal-burn {
+      display: inline-block; font-size: 12px; color: #fde68a;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+      padding: 5px 12px; border-radius: 10px; margin-bottom: 12px;
+    }
+    .hero-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     .btn {
       border: none; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 600;
       cursor: pointer; background: var(--amber); color: #111;
@@ -121,7 +132,8 @@
       width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 18px;
     }
-    .modal h4 { margin: 0 0 12px; color: #fde68a; font-size: 17px; }
+    .modal h4 { margin: 0 0 6px; color: #fde68a; font-size: 17px; }
+    .modal-hint { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
     .field select, .field textarea {
@@ -137,12 +149,7 @@
     #view-candle.active { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
     .candle-stage {
       position: relative; width: 100%; flex: 1; display: flex;
-      align-items: flex-end; justify-content: center; padding-bottom: 110px;
-    }
-    .ambient-glow {
-      position: absolute; bottom: 260px; width: 320px; height: 320px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 200, 90, 0.35) 0%, rgba(255, 140, 20, 0.12) 45%, rgba(0,0,0,0) 75%);
-      pointer-events: none; transition: opacity 0.4s, transform 0.3s;
+      align-items: flex-end; justify-content: center; padding-bottom: 120px;
     }
     .candle-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
     .flame-box {
@@ -150,21 +157,29 @@
       align-items: flex-end; justify-content: center; cursor: pointer;
       transform-origin: bottom center; transition: transform 0.12s ease-out;
     }
+    /* 光暈綁定在火苗中心，隨蠟燭變短同步下降 */
+    .ambient-glow {
+      position: absolute; left: 50%; top: 55%; width: 320px; height: 320px;
+      margin-left: -160px; margin-top: -160px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 200, 90, 0.36) 0%, rgba(255, 140, 20, 0.12) 45%, rgba(0,0,0,0) 75%);
+      pointer-events: none; transition: opacity 0.4s, transform 0.3s;
+    }
     .flame-outer {
+      position: relative; z-index: 1;
       width: 36px; height: 84px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
       background: radial-gradient(ellipse at 50% 75%, #fff7d6 0%, #ffbe3b 45%, #ff7b00 80%, rgba(255,90,0,0) 100%);
       filter: blur(0.6px); animation: flicker 1.8s infinite ease-in-out;
       box-shadow: 0 0 36px rgba(255, 180, 50, 0.75);
     }
     .flame-inner {
-      position: absolute; bottom: 8px; width: 16px; height: 42px;
+      position: absolute; z-index: 2; bottom: 8px; width: 16px; height: 42px;
       border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
       background: linear-gradient(to top, rgba(60,130,255,0.65), #ffffff 60%);
       animation: flickerInner 1.4s infinite ease-in-out;
     }
     .candle-off .flame-outer, .candle-off .flame-inner, .candle-off .ambient-glow { opacity: 0 !important; }
     .smoke {
-      position: absolute; bottom: 10px; width: 10px; height: 10px; border-radius: 50%;
+      position: absolute; z-index: 3; bottom: 10px; width: 10px; height: 10px; border-radius: 50%;
       background: rgba(220,220,220,0.45); filter: blur(4px); opacity: 0; pointer-events: none;
     }
     .smoke.rise { animation: smokeRise 1.6s ease-out forwards; }
@@ -173,6 +188,7 @@
       width: 92px; height: 210px; border-radius: 14px 14px 6px 6px;
       background: linear-gradient(to right, #d6d3cd 0%, #f8f7f4 32%, #ffffff 52%, #e6e3dc 85%, #c8c4bc 100%);
       position: relative; box-shadow: inset 0 18px 28px rgba(255, 210, 120, 0.35);
+      transition: height 0.8s ease;
     }
     .candle-off .wax-body { box-shadow: none; }
     .wax-top {
@@ -196,22 +212,24 @@
 
     /* 蠟燭控制列（純淨模式可隱藏） */
     .candle-hud {
-      position: fixed; bottom: 18px; left: 0; right: 0; z-index: 60;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      transition: opacity 0.3s;
+      position: fixed; bottom: 16px; left: 0; right: 0; z-index: 60;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: opacity 0.3s; padding: 0 12px; text-align: center;
     }
     .pure-mode .candle-hud, .pure-mode .topbar { opacity: 0; pointer-events: none; }
-    .hud-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .hud-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
     .hud-btn {
       background: rgba(255,255,255,0.1); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.18);
       padding: 7px 12px; border-radius: 999px; font-size: 12px; cursor: pointer;
     }
     .hud-btn.on { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fde68a; }
     .hud-sub { font-size: 12px; color: #9ca3af; }
+    .hud-burn { font-size: 12px; color: #fde68a; }
     .toast {
       position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 200;
       background: #1f2937; color: #fde68a; border: 1px solid #f59e0b;
       padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none;
+      max-width: 90vw; text-align: center;
     }
   </style>
 </head>
@@ -230,8 +248,11 @@
     <div class="container">
       <div class="hero-card">
         <div class="status-pill" id="conn-status">連線狀態初始化中...</div>
+        <div class="slogan-title">早晚點燃，守護 110</div>
+        <div class="slogan-sub">一盞燭光燃燒 12 小時・早晚各點一盞，接力陪伴基層員警 24 小時</div>
         <div class="total-label">全台已點亮守護燭光</div>
         <div class="total-num" id="total-count">0</div>
+        <div class="personal-burn" id="hero-burn-status">今日尚未點燈・點擊下方為基層員警點亮微光</div>
         <div class="hero-actions">
           <button class="btn" id="open-light-btn">🕯️ 我要點亮一盞燈</button>
           <button class="btn btn-ghost" id="copy-share-btn">📋 複製 Threads 分享文案</button>
@@ -258,21 +279,22 @@
     </div>
   </section>
 
-  <!-- 分頁二：手機電子白蠟燭（支援單機離線） -->
+  <!-- 分頁二：手機電子白蠟燭（支援單機離線與 12 小時變短） -->
   <section id="view-candle" class="view">
     <div class="candle-stage" id="candle-stage">
-      <div class="ambient-glow" id="ambient-glow"></div>
       <div class="candle-wrap">
         <div class="flame-box" id="flame-box" title="點擊點燃/熄滅">
+          <div class="ambient-glow" id="ambient-glow"></div>
           <div class="smoke" id="smoke"></div>
           <div class="flame-outer"></div>
           <div class="flame-inner"></div>
         </div>
         <div class="wick"></div>
-        <div class="wax-body"><div class="wax-top"></div></div>
+        <div class="wax-body" id="wax-body"><div class="wax-top"></div></div>
       </div>
     </div>
     <div class="candle-hud">
+      <div class="hud-burn" id="candle-burn-status">單機白蠟燭點亮中</div>
       <div class="hud-sub">全台已點亮 <strong id="candle-total">0</strong> 盞 ｜ 輕點空白處切換純淨模式</div>
       <div class="hud-btns">
         <button class="hud-btn" id="btn-wakelock">螢幕恆亮：關</button>
@@ -286,6 +308,7 @@
   <div class="modal-bg" id="modal-bg">
     <div class="modal">
       <h4>🕯️ 點亮守護燭光</h4>
+      <p class="modal-hint" id="modal-slot-hint">早晚各可點亮 1 盞，每盞將持續燃燒 12 小時。</p>
       <div class="field">
         <label>選擇縣市</label>
         <select id="city-select"></select>
@@ -309,8 +332,8 @@
 
   <script type="module">
     /**
-     * 功能：Firebase Realtime Database 13.5.1 即時連線、純台灣 22 縣市向量地圖（含澎金馬琉球蘭嶼）、點燈冷卻防呆、電子白蠟燭互動與 PWA 離線註冊
-     * 產生時間：2026-12-20 10:25
+     * 功能：Firebase Realtime Database 13.5.1 即時連線、純台灣 22 縣市向量地圖、早晚各1盞時段限制、12小時燃燒倒數與蠟燭變短、單機電子白蠟燭與 PWA 離線註冊
+     * 產生時間：2026-12-20 10:39
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -336,7 +359,6 @@
       "南投縣","雲林縣","嘉義縣","屏東縣","宜蘭縣","花蓮縣",
       "臺東縣","澎湖縣","金門縣","連江縣"
     ];
-
     const normalizeCity = (name) => (name || '').replace(/^台/, '臺');
 
     let state = {
@@ -344,7 +366,6 @@
       counts: Object.fromEntries(CITIES.map(c => [c, 0])),
       messages: []
     };
-
     let db = null;
 
     // 吐司提示
@@ -353,7 +374,7 @@
       toastEl.textContent = msg;
       toastEl.style.display = 'block';
       clearTimeout(toastEl._t);
-      toastEl._t = setTimeout(() => toastEl.style.display = 'none', 2600);
+      toastEl._t = setTimeout(() => toastEl.style.display = 'none', 3000);
     }
 
     // ================= 2. 初始化 Firebase 即時資料庫 =================
@@ -417,7 +438,6 @@
         return `<div class="msg-card"><div class="msg-meta">${m.city} ・ ${t}</div><div>${safeText}</div></div>`;
       }).join('');
     }
-
     renderCounts();
 
     // ================= 4. 純台灣 22 縣市向量地圖（無大陸地區，完整納入澎金馬琉球蘭嶼） =================
@@ -435,8 +455,6 @@
 
         const width = 420, height = 460;
         const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${width} ${height}`);
-
-        // 精準鎖定台灣本島、澎湖、金門、馬祖、小琉球、綠島與蘭嶼經緯度範圍
         const taiwanBounds = {
           type: 'MultiPoint',
           coordinates: [[118.15, 21.85], [122.1, 26.4]]
@@ -475,9 +493,68 @@
     }
     initMap();
 
-    // ================= 5. 點燈邏輯（含 10 秒防洗版冷卻） =================
+    // ================= 5. 早晚各 1 盞時段限制 ＋ 12 小時燃燒狀態管理 =================
+    const BURN_DURATION_MS = 12 * 60 * 60 * 1000; // 12 小時
+    const MAX_WAX_H = 210;
+    const MIN_WAX_H = 48;
+    const STORAGE_KEY = 'candle_vigil_guard_v1';
+    let isSubmitting = false;
+    let standaloneManualLit = false; // 燃盡或未線上點燈時，允許現場點擊燭芯以單機全新高度舉燭
+
+    function getTaiwanSlotInfo() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Taipei',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      const dateStr = `${map.year}-${map.month}-${map.day}`;
+      const hour = Number(map.hour) % 24;
+      const period = hour < 12 ? 'AM' : 'PM';
+      return {
+        key: `${dateStr}_${period}`,
+        period,
+        label: period === 'AM' ? '早間時段（00:00–12:00）' : '晚間時段（12:00–24:00）',
+        nextHint: period === 'AM' ? '今日 12:00 晚間時段' : '明日 00:00 早間時段'
+      };
+    }
+
+    function loadVigilRecord() {
+      try {
+        const rec = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return { slots: rec.slots || {}, lastLitAt: rec.lastLitAt || 0, lastCity: rec.lastCity || '' };
+      } catch {
+        return { slots: {}, lastLitAt: 0, lastCity: '' };
+      }
+    }
+
+    function saveVigilRecord(rec) {
+      // 只保留最近 4 筆時段紀錄避免累積
+      const keys = Object.keys(rec.slots).slice(-4);
+      const trimmed = {};
+      keys.forEach(k => trimmed[k] = true);
+      rec.slots = trimmed;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rec));
+    }
+
+    function formatRemaining(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
     const modalBg = document.getElementById('modal-bg');
+    const modalSlotHint = document.getElementById('modal-slot-hint');
     function openLightModal(city) {
+      const slot = getTaiwanSlotInfo();
+      const rec = loadVigilRecord();
+      if (rec.slots[slot.key]) {
+        showToast(`您已完成本${slot.label}的點燈守護，${slot.nextHint}可再續點下一盞 🕯️`);
+        return;
+      }
+      modalSlotHint.textContent = `目前為${slot.label}・點燃後將持續燃燒 12 小時。`;
       if (city) citySelect.value = city;
       modalBg.classList.add('open');
     }
@@ -485,15 +562,20 @@
     document.getElementById('close-modal-btn').onclick = () => modalBg.classList.remove('open');
 
     document.getElementById('submit-light-btn').onclick = async () => {
-      const last = Number(localStorage.getItem('candle_last_lit') || 0);
-      if (Date.now() - last < 10000) {
-        showToast('請稍候 10 秒再點亮下一盞燭光');
+      if (isSubmitting) return;
+      const slot = getTaiwanSlotInfo();
+      const rec = loadVigilRecord();
+      if (rec.slots[slot.key]) {
+        modalBg.classList.remove('open');
+        showToast(`您已完成本${slot.label}的點燈，${slot.nextHint}可再續點 🕯️`);
         return;
       }
       if (!db) {
-        showToast('目前為離線狀態，無法同步點燈，但可使用手持白蠟燭');
+        showToast('目前為離線狀態，無法同步點燈，但可切換至手持白蠟燭單機使用');
         return;
       }
+
+      isSubmitting = true;
       const city = citySelect.value;
       const text = document.getElementById('msg-input').value.trim().slice(0, 100);
       modalBg.classList.remove('open');
@@ -505,17 +587,25 @@
         if (text) {
           await push(ref(db, 'messages'), { city, text, timestamp: Date.now() });
         }
-        localStorage.setItem('candle_last_lit', String(Date.now()));
-        showToast(`🕯️ 已在 ${city} 點亮一盞守護燭光`);
+        rec.slots[slot.key] = true;
+        rec.lastLitAt = Date.now();
+        rec.lastCity = city;
+        saveVigilRecord(rec);
+        standaloneManualLit = false;
+        setCandleLitState(true, false);
+        updateBurnProgress();
+        showToast(`🕯️ 已在 ${city} 點亮守護燭光，將持續燃燒 12 小時！`);
       } catch (err) {
         console.error(err);
         showToast('點燈失敗，請確認 Firebase 安全規則已發布');
+      } finally {
+        isSubmitting = false;
       }
     };
 
     // 複製 Threads 文案
     document.getElementById('copy-share-btn').onclick = async () => {
-      const shareText = `我在「1224 平安夜用燭光守護基層警察」點亮了一盞守護燭光（全台已累計 ${state.total} 盞）🕯️\n12/24 晚上 20:00-21:00，一起用微光守護我們的守護者。\n#1224平安夜 #用燭光守護基層警察\n${location.origin}${location.pathname}`;
+      const shareText = `早晚點燃，守護 110 🕯️\n我在「1224 平安夜用燭光守護基層警察」點亮了一盞 12 小時守護燭光（全台已累計 ${state.total} 盞）。\n12/24 晚上 20:00-21:00，一起用微光守護我們的守護者。\n#1224平安夜 #用燭光守護基層警察\n${location.origin}${location.pathname}`;
       try {
         await navigator.clipboard.writeText(shareText);
         showToast('已複製 Threads 分享文案！');
@@ -537,28 +627,108 @@
       switchTab('candle');
     }
 
-    // ================= 7. 電子白蠟燭互動（單機完全可用） =================
+    // ================= 7. 電子白蠟燭互動 ＋ 12 小時慢慢變短動畫 =================
     const candleView = document.getElementById('view-candle');
     const flameBox = document.getElementById('flame-box');
     const smokeEl = document.getElementById('smoke');
     const glowEl = document.getElementById('ambient-glow');
-    let isLit = true;
+    const waxBody = document.getElementById('wax-body');
+    const heroBurnEl = document.getElementById('hero-burn-status');
+    const candleBurnEl = document.getElementById('candle-burn-status');
 
+    let isLit = true;
+    let hasAutoExtinguished = false;
+
+    function triggerSmoke() {
+      smokeEl.classList.remove('rise');
+      void smokeEl.offsetWidth;
+      smokeEl.classList.add('rise');
+    }
+
+    function setCandleLitState(lit, withSmoke = true) {
+      isLit = lit;
+      candleView.classList.toggle('candle-off', !isLit);
+      if (!isLit && withSmoke) triggerSmoke();
+    }
+
+    function updateBurnProgress() {
+      const rec = loadVigilRecord();
+      const slot = getTaiwanSlotInfo();
+
+      // 狀況 A：尚未在線上點過燈 → 單機模式維持全新高度，不卡關
+      if (!rec.lastLitAt) {
+        waxBody.style.height = `${MAX_WAX_H}px`;
+        heroBurnEl.textContent = `目前為${slot.label}・尚未點燈，歡迎點亮 12 小時守護燭光`;
+        candleBurnEl.textContent = isLit
+          ? '早晚點燃，守護 110｜單機白蠟燭點亮中'
+          : '白蠟燭已熄滅・點擊燭芯可重新點燃';
+        return;
+      }
+
+      const elapsed = Date.now() - rec.lastLitAt;
+      const remaining = BURN_DURATION_MS - elapsed;
+
+      // 狀況 B：線上點燈仍在 12 小時燃燒期內 → 依剩餘比例平滑變短
+      if (remaining > 0) {
+        hasAutoExtinguished = false;
+        const ratio = Math.max(0, Math.min(1, remaining / BURN_DURATION_MS));
+        const currentH = Math.round(MIN_WAX_H + (MAX_WAX_H - MIN_WAX_H) * ratio);
+        waxBody.style.height = `${currentH}px`;
+        const timeStr = formatRemaining(remaining);
+        const cityTag = rec.lastCity ? `（${rec.lastCity}）` : '';
+        heroBurnEl.textContent = `🕯️ 您的守護燭光${cityTag}燃燒中・剩餘 ${timeStr}`;
+        candleBurnEl.textContent = isLit
+          ? `早晚點燃，守護 110｜燭光剩餘 ${timeStr}`
+          : `燭光暫時熄滅（剩餘 ${timeStr}）・點擊燭芯復燃`;
+        return;
+      }
+
+      // 狀況 C：12 小時已燃盡
+      if (standaloneManualLit) {
+        waxBody.style.height = `${MAX_WAX_H}px`;
+        heroBurnEl.textContent = `上一盞燭光已圓滿燃盡・${rec.slots[slot.key] ? slot.nextHint + '可再續點' : '現在可續點下一盞！'}`;
+        candleBurnEl.textContent = isLit
+          ? '早晚點燃，守護 110｜單機白蠟燭點亮中'
+          : '白蠟燭已熄滅・點擊燭芯可重新點燃';
+      } else {
+        waxBody.style.height = `${MIN_WAX_H}px`;
+        if (!hasAutoExtinguished && isLit) {
+          hasAutoExtinguished = true;
+          setCandleLitState(false, true);
+        }
+        heroBurnEl.textContent = rec.slots[slot.key]
+          ? `您的守護燭光已圓滿燃盡・${slot.nextHint}可續點下一盞`
+          : `上一盞守護燭光已圓滿燃盡・歡迎點亮本時段新燭光！`;
+        candleBurnEl.textContent = '12 小時燭光已圓滿燃盡・點擊燭芯可單機舉燭，或回地圖續點';
+      }
+    }
+
+    // 啟動每秒倒數與蠟燭高度更新
+    updateBurnProgress();
+    setInterval(updateBurnProgress, 1000);
+
+    // 點擊燭芯開關火焰（燃盡時點擊直接切換單機全新白蠟燭，確保現場不卡關）
     flameBox.addEventListener('click', (e) => {
       e.stopPropagation();
-      isLit = !isLit;
-      candleView.classList.toggle('candle-off', !isLit);
-      if (!isLit) {
-        smokeEl.classList.remove('rise');
-        void smokeEl.offsetWidth;
-        smokeEl.classList.add('rise');
+      const rec = loadVigilRecord();
+      const isBurnedOut = rec.lastLitAt && (Date.now() - rec.lastLitAt >= BURN_DURATION_MS);
+      if (isBurnedOut && !isLit) {
+        standaloneManualLit = true;
+        setCandleLitState(true, false);
+        updateBurnProgress();
+        showToast('已以單機模式點亮全新白蠟燭 🕯️');
+        return;
       }
+      setCandleLitState(!isLit, true);
+      updateBurnProgress();
     });
 
+    // 點擊空白處切換純淨模式
     document.getElementById('candle-stage').addEventListener('click', () => {
       document.body.classList.toggle('pure-mode');
     });
 
+    // 手指滑動吹風搖曳
     let startX = null;
     candleView.addEventListener('touchstart', e => startX = e.touches[0].clientX);
     candleView.addEventListener('touchmove', e => {
@@ -571,12 +741,14 @@
       flameBox.style.transform = 'skewX(0deg) rotate(0deg)';
     });
 
+    // 手機傾斜感應
     window.addEventListener('deviceorientation', (e) => {
       if (!isLit || e.gamma == null) return;
       const tilt = Math.max(-20, Math.min(20, e.gamma * 0.5));
       flameBox.style.transform = `rotate(${-tilt}deg)`;
     });
 
+    // 螢幕恆亮（Wake Lock）
     let wakeLock = null;
     const wakeBtn = document.getElementById('btn-wakelock');
     wakeBtn.onclick = async (e) => {
@@ -599,6 +771,7 @@
       }
     };
 
+    // 三段光暈亮度
     const glowLevels = [
       { label: '光暈：弱', opacity: 0.45, scale: 0.85 },
       { label: '光暈：中', opacity: 0.85, scale: 1.05 },
@@ -614,6 +787,7 @@
       glowEl.style.transform = `scale(${g.scale})`;
     };
 
+    // 全螢幕切換
     document.getElementById('btn-fullscreen').onclick = (e) => {
       e.stopPropagation();
       if (!document.fullscreenElement) {
