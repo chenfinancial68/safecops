@@ -2,7 +2,7 @@
  * 功能：PWA Service Worker，快取主頁面與設定檔，確保現場斷網時白蠟燭仍可單機開啟
  * 產生時間：2026-12-20 09:52
  */
-const CACHE_NAME = 'candle-vigil-v13';
+const CACHE_NAME = 'candle-vigil-v15';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
