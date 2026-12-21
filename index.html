@@ -1,6 +1,6 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 守護留言板（修正 snap.forEach 完整讀取最新 200 則、移除縣市選單、留言獨立流水號、每頁 10 則與數字頁碼、跳轉找到我的留言）＋ 十年殉職紀念牆 ＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
-  產生時間：2026-12-21 14:04
+  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 守護留言板（完整讀取最新 200 則、無縣市選單、留言獨立流水號、每頁 10 則與數字頁碼、跳轉找到我的留言）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
+  產生時間：2026-12-21 15:41
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -816,8 +816,8 @@
 
   <script type="module">
     /**
-     * 功能：Firebase 13.5.1 即時同步（修正 snap.forEach 完整讀取最新 200 則）、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、獨立流水號留言板（移除縣市選單、每頁 10 則＋數字頁碼＋找到我的留言）、十年殉職紀念牆、高質感電子白蠟燭、PWA 離線註冊
-     * 產生時間：2026-12-21 14:04
+     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、獨立流水號分頁留言板、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
+     * 產生時間：2026-12-21 15:41
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -825,7 +825,7 @@
       getDatabase, ref, onValue, runTransaction, push, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-    // ================= 1. Firebase 設定（safecops） =================
+    // ================= 1. Firebase 與紀念牆 Google 試算表設定 =================
     const firebaseConfig = {
       apiKey: "AIzaSyDBMDdV_KoHRkHHPuJkvQdqphdE7w9d-0c",
       authDomain: "safecops.firebaseapp.com",
@@ -837,6 +837,7 @@
       measurementId: "G-NYPTKQRE0F"
     };
 
+    const MEMORIAL_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ-apxEzvIBHfsAdnUQYYfgsXTbZWrwAuzUKEarGtCXB1jWZiNwp7i3LeKrlkk3jCMz8mb9AhQXSQi/pub?gid=0&single=true&output=csv";
     const PRESET_BLESSING = "謝謝守護我們的警察弟兄們";
     const PAGE_SIZE = 10;
     const MY_MSG_STORAGE_KEY = 'candle_my_msg_ids_v1';
@@ -879,8 +880,8 @@ https://chenfinancial68.github.io/safecops/
     ];
     const normalizeCity = (name) => (name || '').replace(/^台/, '臺');
 
-    // 十年殉職案件紀念牆靜態資料
-    const MEMORIAL_CASES = [
+    // 離線／載入失敗時的內建保底資料（連線成功後自動由 Google 試算表覆蓋，不存 localStorage）
+    const FALLBACK_MEMORIAL_CASES = [
       {
         date: "2026/06/23",
         officer: "新北中和分局南勢所 45 歲員警",
@@ -993,6 +994,8 @@ https://chenfinancial68.github.io/safecops/
       }
     ];
 
+    let memorialCases = [...FALLBACK_MEMORIAL_CASES];
+
     let state = {
       total: 0,
       counts: Object.fromEntries(CITIES.map(c => [c, 0])),
@@ -1083,7 +1086,7 @@ https://chenfinancial68.github.io/safecops/
       statusEl.textContent = "⚠️ 離線模式（白蠟燭與紀念牆仍可瀏覽）";
     }
 
-    // ================= 3. 畫面渲染（地圖統計、分頁留言板、紀念牆） =================
+    // ================= 3. 畫面渲染（地圖統計、分頁留言板、試算表動態紀念牆） =================
     const citySelect = document.getElementById('city-select');
     CITIES.forEach(c => {
       const opt = document.createElement('option');
@@ -1134,7 +1137,6 @@ https://chenfinancial68.github.io/safecops/
 
       msgPanelTitle.textContent = `🕯️ 守護留言板（共 ${total} 則・每頁 ${PAGE_SIZE} 則）`;
 
-      // 檢查最新一筆「我的留言」落在第幾頁
       const myFirstIdx = state.messages.findIndex(m => myIds.has(m._id));
       if (myFirstIdx >= 0) {
         const myPage = Math.floor(myFirstIdx / PAGE_SIZE) + 1;
@@ -1183,7 +1185,6 @@ https://chenfinancial68.github.io/safecops/
         `;
       }).join('');
 
-      // 渲染頁碼按鈕
       const pageTokens = buildPageList(currentMsgPage, totalPages);
       let html = `<button type="button" class="page-btn" data-page="${currentMsgPage - 1}" ${currentMsgPage <= 1 ? 'disabled' : ''}>上一頁</button>`;
       html += pageTokens.map(tok => {
@@ -1209,16 +1210,46 @@ https://chenfinancial68.github.io/safecops/
       }
     }
 
+    // 紀念牆：解析 Google 試算表 CSV（不寫入 localStorage）
     let currentMemorialFilter = '全部';
-    const MEMORIAL_CATEGORIES = ['全部', '暴力殺警', '毒駕衝撞', '執勤車禍', '勤務過勞'];
+
+    function parseCSV(rawText) {
+      const text = (rawText || '').replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [], field = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { field += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { field += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(field.trim()); field = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(field.trim()); rows.push(row); row = []; field = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(field.trim()); rows.push(row); row = []; field = ''; }
+          else { field += ch; }
+        }
+      }
+      if (field.length || row.length) { row.push(field.trim()); rows.push(row); }
+      return rows.filter(r => r.some(cell => cell !== ''));
+    }
+
+    function getMemorialCategories() {
+      const seen = new Set();
+      memorialCases.forEach(c => { if (c.category) seen.add(c.category); });
+      return ['全部', ...seen];
+    }
 
     function renderMemorialFilters() {
+      const categories = getMemorialCategories();
+      if (!categories.includes(currentMemorialFilter)) currentMemorialFilter = '全部';
       const bar = document.getElementById('memorial-filters');
-      bar.innerHTML = MEMORIAL_CATEGORIES.map(cat => {
+      bar.innerHTML = categories.map(cat => {
         const count = cat === '全部'
-          ? MEMORIAL_CASES.length
-          : MEMORIAL_CASES.filter(c => c.category === cat).length;
-        return `<button class="filter-chip ${currentMemorialFilter === cat ? 'active' : ''}" data-cat="${cat}">${cat} (${count})</button>`;
+          ? memorialCases.length
+          : memorialCases.filter(c => c.category === cat).length;
+        return `<button class="filter-chip ${currentMemorialFilter === cat ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)} (${count})</button>`;
       }).join('');
       bar.querySelectorAll('.filter-chip').forEach(btn => {
         btn.onclick = () => {
@@ -1231,37 +1262,87 @@ https://chenfinancial68.github.io/safecops/
 
     function renderMemorialTimeline() {
       const list = currentMemorialFilter === '全部'
-        ? MEMORIAL_CASES
-        : MEMORIAL_CASES.filter(c => c.category === currentMemorialFilter);
+        ? memorialCases
+        : memorialCases.filter(c => c.category === currentMemorialFilter);
       const wrap = document.getElementById('memorial-timeline');
-      wrap.innerHTML = list.map(c => `
-        <article class="tl-item ${c.ongoing ? 'ongoing' : ''}">
-          <span class="tl-dot" aria-hidden="true"></span>
-          <div class="tl-top">
-            <span class="tl-date">${c.date}</span>
-            <div class="tl-tags">
-              <span class="tl-tag">${c.category}</span>
-              <span class="tl-tag ${c.ongoing ? 'status-ongoing' : ''}">${c.statusTag}</span>
+      wrap.innerHTML = list.map(c => {
+        const city = CITIES.includes(c.city) ? c.city : '臺北市';
+        return `
+          <article class="tl-item ${c.ongoing ? 'ongoing' : ''}">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div class="tl-top">
+              <span class="tl-date">${escapeHtml(c.date)}</span>
+              <div class="tl-tags">
+                <span class="tl-tag">${escapeHtml(c.category)}</span>
+                ${c.statusTag ? `<span class="tl-tag ${c.ongoing ? 'status-ongoing' : ''}">${escapeHtml(c.statusTag)}</span>` : ''}
+              </div>
             </div>
-          </div>
-          <h4 class="tl-officer">${c.officer}</h4>
-          <p class="tl-desc">${c.summary}</p>
-          <div class="tl-trial"><strong>司法進度：</strong>${c.trial}</div>
-          <div class="tl-foot">
-            <span class="tl-suspect">兇嫌／肇事者：${c.suspect}</span>
-            <button type="button" class="tl-tribute-btn" data-city="${c.city}">🕯️ 為${c.city}點燈致敬</button>
-          </div>
-        </article>
-      `).join('');
+            <h4 class="tl-officer">${escapeHtml(c.officer)}</h4>
+            <p class="tl-desc">${escapeHtml(c.summary)}</p>
+            <div class="tl-trial"><strong>司法進度：</strong>${escapeHtml(c.trial)}</div>
+            <div class="tl-foot">
+              <span class="tl-suspect">兇嫌／肇事者：${escapeHtml(c.suspect)}</span>
+              <button type="button" class="tl-tribute-btn" data-city="${escapeHtml(city)}">🕯️ 為${escapeHtml(city)}點燈致敬</button>
+            </div>
+          </article>
+        `;
+      }).join('');
 
       wrap.querySelectorAll('.tl-tribute-btn').forEach(btn => {
         btn.onclick = () => openLightModal(btn.dataset.city);
       });
     }
 
+    async function loadMemorialFromSheet() {
+      if (!MEMORIAL_CSV_URL) return;
+      try {
+        const res = await fetch(MEMORIAL_CSV_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error('CSV 讀取失敗');
+        const rows = parseCSV(await res.text());
+        if (rows.length < 2) return;
+
+        const header = rows[0].map(h => h.trim());
+        const idx = (name) => header.indexOf(name);
+        const colDate = idx('日期');
+        const colOfficer = idx('殉職人員');
+        const colCat = idx('類型');
+        const colCity = idx('縣市');
+        const colSuspect = idx('兇嫌');
+        const colSummary = idx('經過摘要');
+        const colStatus = idx('狀態標籤');
+        const colOngoing = idx('審理中');
+        const colTrial = idx('司法進度');
+
+        const parsed = rows.slice(1).map(r => {
+          const ongoingVal = (colOngoing >= 0 ? (r[colOngoing] || '') : '').toLowerCase();
+          return {
+            date: colDate >= 0 ? (r[colDate] || '') : '',
+            officer: colOfficer >= 0 ? (r[colOfficer] || '') : '',
+            category: (colCat >= 0 && r[colCat]) ? r[colCat] : '其他',
+            city: normalizeCity((colCity >= 0 && r[colCity]) ? r[colCity] : '臺北市'),
+            suspect: (colSuspect >= 0 && r[colSuspect]) ? r[colSuspect] : '—',
+            summary: colSummary >= 0 ? (r[colSummary] || '') : '',
+            statusTag: colStatus >= 0 ? (r[colStatus] || '') : '',
+            ongoing: ['是', 'true', '1', 'y', 'yes'].includes(ongoingVal),
+            trial: colTrial >= 0 ? (r[colTrial] || '') : ''
+          };
+        }).filter(item => item.officer);
+
+        if (parsed.length) {
+          parsed.sort((a, b) => b.date.localeCompare(a.date));
+          memorialCases = parsed;
+          renderMemorialFilters();
+          renderMemorialTimeline();
+        }
+      } catch (err) {
+        console.warn('紀念牆改用內建保底資料：', err);
+      }
+    }
+
     renderCounts();
     renderMemorialFilters();
     renderMemorialTimeline();
+    loadMemorialFromSheet();
 
     const modalTextEl = document.getElementById('msg-input');
     const modalCharEl = document.getElementById('modal-char-count');
@@ -1548,7 +1629,6 @@ https://chenfinancial68.github.io/safecops/
       }
     };
 
-    // 守護留言板送出（不需縣市選單，背景帶空字串相容原 Firebase 規則）
     document.getElementById('board-submit-btn').onclick = async () => {
       if (!db) {
         showToast('目前為離線狀態，無法送出留言');
