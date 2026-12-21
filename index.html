@@ -1,6 +1,6 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 守護留言板（移除縣市選單、留言獨立流水號、每頁 10 則與數字頁碼、跳轉找到我的留言）＋ 十年殉職紀念牆 ＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
-  產生時間：2026-12-21 13:52
+  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 守護留言板（修正 snap.forEach 完整讀取最新 200 則、移除縣市選單、留言獨立流水號、每頁 10 則與數字頁碼、跳轉找到我的留言）＋ 十年殉職紀念牆 ＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
+  產生時間：2026-12-21 14:04
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -816,8 +816,8 @@
 
   <script type="module">
     /**
-     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、獨立流水號留言板（移除縣市選單、每頁 10 則＋數字頁碼＋找到我的留言）、十年殉職紀念牆、高質感電子白蠟燭、PWA 離線註冊
-     * 產生時間：2026-12-21 13:52
+     * 功能：Firebase 13.5.1 即時同步（修正 snap.forEach 完整讀取最新 200 則）、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、獨立流水號留言板（移除縣市選單、每頁 10 則＋數字頁碼＋找到我的留言）、十年殉職紀念牆、高質感電子白蠟燭、PWA 離線註冊
+     * 產生時間：2026-12-21 14:04
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -1071,7 +1071,9 @@ https://chenfinancial68.github.io/safecops/
       // 撈取最新 200 則（最多 20 頁，每頁 10 則），依時間由新到舊排序
       onValue(query(ref(db, 'messages'), limitToLast(200)), (snap) => {
         const arr = [];
-        snap.forEach(child => arr.push({ _id: child.key, ...child.val() }));
+        snap.forEach(child => {
+          arr.push({ _id: child.key, ...child.val() });
+        });
         state.messages = arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         const totalPages = Math.max(1, Math.ceil(state.messages.length / PAGE_SIZE));
         if (currentMsgPage > totalPages) currentMsgPage = totalPages;
