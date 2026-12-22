@@ -1,6 +1,6 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 守護留言板（完整讀取最新 200 則、無縣市選單、留言獨立流水號、每頁 10 則與數字頁碼、跳轉找到我的留言）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
-  產生時間：2026-12-21 15:41
+  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 長期運作版守護留言板（取消 200 則上限、按需分批載入每批 100 則無限翻頁、Firebase 獨立 messageCount 計數器解決編號重複、單點置頂「我的守護祝福」）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
+  產生時間：2026-12-22 10:49
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -122,6 +122,7 @@
       border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
       cursor: pointer; background: var(--amber); color: #111;
     }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-ghost {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
     }
@@ -181,7 +182,7 @@
     .city-item:hover { border-color: var(--amber); }
     .city-count { color: #fbbf24; font-weight: 700; }
 
-    /* 守護留言板（每頁 10 則＋數字頁碼） */
+    /* 守護留言板（長期運作分批載入＋置頂我的留言） */
     .board-form { margin-bottom: 16px; }
     .field { margin-bottom: 12px; }
     .field-head {
@@ -197,17 +198,31 @@
     .field input:focus, .field select:focus, .field textarea:focus {
       outline: none; border-color: var(--amber);
     }
+
+    /* 置頂「我的守護祝福」專屬區塊 */
+    .my-pinned-panel {
+      display: none; margin-bottom: 16px;
+      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.1), #151922);
+    }
+    .my-pinned-panel.show { display: block; }
+    .my-pinned-sub {
+      font-size: 12px; color: var(--muted); margin: -4px 0 10px;
+    }
+
     .msg-panel-head {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
       gap: 8px; margin-bottom: 12px;
     }
     .msg-panel-head h3 { margin: 0; }
-    .find-mine-btn {
-      display: none; background: var(--amber-soft); color: #fde68a;
-      border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 999px;
-      padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    .msg-head-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .refresh-msg-btn {
+      background: #10141d; color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 999px; padding: 4px 11px; font-size: 12px; cursor: pointer;
     }
-    .find-mine-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+    .refresh-msg-btn:hover { background: var(--amber-soft); }
+    .refresh-msg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
     .msg-grid {
       display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
     }
@@ -235,7 +250,7 @@
       background: var(--amber); color: #111; font-weight: 700;
     }
 
-    /* 分頁頁碼列 */
+    /* 分頁頁碼與載入更早按鈕 */
     .pagination {
       display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
       gap: 6px; margin-top: 16px;
@@ -254,6 +269,16 @@
     .page-info {
       width: 100%; text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px;
     }
+    .load-older-wrap {
+      display: flex; justify-content: center; margin-top: 12px;
+    }
+    .load-older-btn {
+      background: var(--amber-soft); color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.48); border-radius: 999px;
+      padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .load-older-btn:hover:not(:disabled) { background: rgba(245, 158, 11, 0.28); }
+    .load-older-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* ================= 十年殉職案件時間軸／紀念牆 ================= */
     .memorial-intro {
@@ -628,7 +653,7 @@
     </div>
   </section>
 
-  <!-- 分頁二：守護留言板（無縣市選單、每頁 10 則＋數字頁碼） -->
+  <!-- 分頁二：守護留言板（長期運作分批載入＋置頂我的留言） -->
   <section id="view-messages" class="view">
     <div class="container">
       <div class="panel board-form">
@@ -648,15 +673,27 @@
         <button class="btn" id="board-submit-btn">送出守護留言</button>
       </div>
 
+      <!-- 單點置頂：我的守護祝福（無論總留言累積多少則都能直接看到） -->
+      <div class="panel my-pinned-panel" id="my-pinned-panel">
+        <h3>📍 我的守護祝福</h3>
+        <div class="my-pinned-sub">此裝置留下的最新祝福會為您保留在此，不受歷史頁數限制</div>
+        <div class="msg-grid" id="my-pinned-list"></div>
+      </div>
+
       <div class="panel" id="msg-list-panel">
         <div class="msg-panel-head">
           <h3 id="msg-panel-title">🕯️ 守護留言板（每頁 10 則・由新到舊）</h3>
-          <button type="button" class="find-mine-btn" id="find-mine-btn">📍 找到我的留言</button>
+          <div class="msg-head-actions">
+            <button type="button" class="refresh-msg-btn" id="refresh-msg-btn">🔄 刷新最新</button>
+          </div>
         </div>
         <div class="msg-grid" id="msg-list">
-          <div class="msg-card" style="color:var(--muted);">尚無留言，成為第一位留下祝福的守護者吧。</div>
+          <div class="msg-card" style="color:var(--muted);">載入守護祝福中...</div>
         </div>
         <div class="pagination" id="msg-pagination"></div>
+        <div class="load-older-wrap" id="load-older-wrap" style="display:none;">
+          <button type="button" class="load-older-btn" id="load-older-btn">📥 載入更早的 100 則留言</button>
+        </div>
       </div>
     </div>
   </section>
@@ -816,13 +853,13 @@
 
   <script type="module">
     /**
-     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、獨立流水號分頁留言板、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
-     * 產生時間：2026-12-21 15:41
+     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、長期運作分批載入留言板（每批 100 則無上限、獨立 messageCount 流水號、單點置頂我的留言）、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
+     * 產生時間：2026-12-22 10:49
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
     import {
-      getDatabase, ref, onValue, runTransaction, push, query, limitToLast
+      getDatabase, ref, onValue, runTransaction, push, query, limitToLast, get, orderByKey, endBefore
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     // ================= 1. Firebase 與紀念牆 Google 試算表設定 =================
@@ -840,6 +877,7 @@
     const MEMORIAL_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ-apxEzvIBHfsAdnUQYYfgsXTbZWrwAuzUKEarGtCXB1jWZiNwp7i3LeKrlkk3jCMz8mb9AhQXSQi/pub?gid=0&single=true&output=csv";
     const PRESET_BLESSING = "謝謝守護我們的警察弟兄們";
     const PAGE_SIZE = 10;
+    const BATCH_SIZE = 100;
     const MY_MSG_STORAGE_KEY = 'candle_my_msg_ids_v1';
     const EVENT_INFO_TEXT = `1224平安夜，用燭光守護基層警察
 
@@ -998,10 +1036,16 @@ https://chenfinancial68.github.io/safecops/
 
     let state = {
       total: 0,
+      messageCount: 0,
       counts: Object.fromEntries(CITIES.map(c => [c, 0])),
-      messages: []
+      messages: [],
+      myMessages: []
     };
     let currentMsgPage = 1;
+    let oldestLoadedKey = null;
+    let hasMoreMessages = true;
+    let hasLoadedMessages = false;
+    let isLoadingMessages = false;
     let db = null;
 
     const toastEl = document.getElementById('toast');
@@ -1012,7 +1056,7 @@ https://chenfinancial68.github.io/safecops/
       toastEl._t = setTimeout(() => toastEl.style.display = 'none', 2600);
     }
 
-    // 紀錄本機送出的留言 ID，方便留言者找到並凸顯自己的留言
+    // 紀錄本機送出的留言 ID，供單點置頂顯示「我的守護祝福」
     function loadMyMessageIds() {
       try {
         const arr = JSON.parse(localStorage.getItem(MY_MSG_STORAGE_KEY) || '[]');
@@ -1025,7 +1069,7 @@ https://chenfinancial68.github.io/safecops/
       if (!id) return;
       const list = loadMyMessageIds().filter(x => x !== id);
       list.unshift(id);
-      localStorage.setItem(MY_MSG_STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+      localStorage.setItem(MY_MSG_STORAGE_KEY, JSON.stringify(list.slice(0, 10)));
     }
 
     // 活動說明彈窗控制
@@ -1045,12 +1089,12 @@ https://chenfinancial68.github.io/safecops/
       }
     };
 
-    // 留言獨立流水號（與點燈總數分開，依目前留言總數 + 1 遞增）
-    function resolveMessageNickname(rawInput) {
+    // 透過 Firebase 獨立 messageCount 計數器遞增，徹底解決編號重複問題
+    async function allocateMessageNickname(rawInput) {
+      const tx = await runTransaction(ref(db, 'messageCount'), cur => (cur || 0) + 1);
+      const seq = tx.snapshot.val() || (state.messageCount + 1);
       const trimmed = (rawInput || '').trim().slice(0, 10);
-      if (trimmed) return trimmed;
-      const seq = state.messages.length + 1;
-      return `守護者${seq}號`.slice(0, 10);
+      return trimmed || `守護者${seq}號`.slice(0, 10);
     }
 
     // ================= 2. 初始化 Firebase 即時資料庫 =================
@@ -1071,32 +1115,178 @@ https://chenfinancial68.github.io/safecops/
         renderCounts();
         updateMapColors();
       });
-      // 撈取最新 200 則（最多 20 頁，每頁 10 則），依時間由新到舊排序
-      onValue(query(ref(db, 'messages'), limitToLast(200)), (snap) => {
-        const arr = [];
-        snap.forEach(child => {
-          arr.push({ _id: child.key, ...child.val() });
-        });
-        state.messages = arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        const totalPages = Math.max(1, Math.ceil(state.messages.length / PAGE_SIZE));
-        if (currentMsgPage > totalPages) currentMsgPage = totalPages;
-        renderMessages();
+      // 僅監聽單一數字 messageCount（流量極低），即時反映全台總留言數
+      onValue(ref(db, 'messageCount'), (snap) => {
+        state.messageCount = snap.val() || 0;
+        updateMessageTitle();
       });
     } catch (e) {
       statusEl.textContent = "⚠️ 離線模式（白蠟燭與紀念牆仍可瀏覽）";
     }
 
-    // ================= 3. 畫面渲染（地圖統計、分頁留言板、試算表動態紀念牆） =================
+    // ================= 3. 留言板：按需分批載入（每批 100 則無上限）＋ 單點置頂我的留言 =================
+    const msgPanelTitle = document.getElementById('msg-panel-title');
+    const refreshMsgBtn = document.getElementById('refresh-msg-btn');
+    const loadOlderWrap = document.getElementById('load-older-wrap');
+    const loadOlderBtn = document.getElementById('load-older-btn');
+    const myPinnedPanel = document.getElementById('my-pinned-panel');
+    const myPinnedList = document.getElementById('my-pinned-list');
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[<>&"]/g, s => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[s]));
+    }
+
+    function updateMessageTitle() {
+      const totalDisplay = Math.max(state.messageCount, state.messages.length);
+      msgPanelTitle.textContent = `🕯️ 守護留言板（共 ${totalDisplay.toLocaleString()} 則・已載入 ${state.messages.length} 則）`;
+    }
+
+    function renderMessageCardHtml(m, isMine) {
+      const t = new Date(m.timestamp || Date.now()).toLocaleString('zh-TW', {
+        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+      const nick = escapeHtml(m.nickname || '守護者');
+      const city = (m.city || '').trim();
+      const cityBadge = city ? `<span class="msg-city-badge">${escapeHtml(city)}</span>` : '';
+      const mineBadge = isMine ? '<span class="msg-mine-badge">我的留言</span>' : '';
+      const text = escapeHtml(m.text || '');
+      return `
+        <div class="msg-card ${isMine ? 'is-mine' : ''}">
+          <div class="msg-meta">
+            <span class="msg-author">
+              <span class="msg-nick">🕯️ ${nick}</span>
+              ${cityBadge}${mineBadge}
+            </span>
+            <span>${t}</span>
+          </div>
+          <div>${text}</div>
+        </div>
+      `;
+    }
+
+    // 單筆查詢本機留過的言（最多顯示最新 4 則），不受 100 則批次限制
+    async function loadMyPinnedMessages() {
+      if (!db) return;
+      const ids = loadMyMessageIds().slice(0, 4);
+      if (!ids.length) {
+        state.myMessages = [];
+        renderMyPinnedMessages();
+        return;
+      }
+      try {
+        const snaps = await Promise.all(ids.map(id => get(ref(db, `messages/${id}`))));
+        const found = [];
+        snaps.forEach((snap, idx) => {
+          if (snap.exists()) {
+            found.push({ _id: ids[idx], ...snap.val() });
+          }
+        });
+        found.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        state.myMessages = found;
+        renderMyPinnedMessages();
+      } catch (err) {
+        console.warn('讀取我的留言失敗：', err);
+      }
+    }
+
+    function renderMyPinnedMessages() {
+      if (!state.myMessages.length) {
+        myPinnedPanel.classList.remove('show');
+        return;
+      }
+      myPinnedPanel.classList.add('show');
+      myPinnedList.innerHTML = state.myMessages.map(m => renderMessageCardHtml(m, true)).join('');
+    }
+
+    // 載入最新一批（100 則）
+    async function loadLatestMessages(showNotice = false) {
+      if (!db || isLoadingMessages) return;
+      isLoadingMessages = true;
+      refreshMsgBtn.disabled = true;
+      refreshMsgBtn.textContent = '載入中...';
+      try {
+        const q = query(ref(db, 'messages'), orderByKey(), limitToLast(BATCH_SIZE));
+        const snap = await get(q);
+        const batch = [];
+        snap.forEach(child => {
+          batch.push({ _id: child.key, ...child.val() });
+        });
+        oldestLoadedKey = batch.length ? batch[0]._id : null;
+        hasMoreMessages = batch.length >= BATCH_SIZE;
+        state.messages = batch.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        hasLoadedMessages = true;
+        currentMsgPage = 1;
+        renderMessages();
+        if (showNotice) showToast('已更新為最新守護祝福 🕯️');
+      } catch (err) {
+        console.error(err);
+        showToast('留言讀取失敗，請稍後再試');
+      } finally {
+        isLoadingMessages = false;
+        refreshMsgBtn.disabled = false;
+        refreshMsgBtn.textContent = '🔄 刷新最新';
+      }
+    }
+
+    // 往回續抓更早的 100 則（無上限）
+    async function loadOlderMessages() {
+      if (!db || isLoadingMessages || !oldestLoadedKey || !hasMoreMessages) return;
+      isLoadingMessages = true;
+      loadOlderBtn.disabled = true;
+      loadOlderBtn.textContent = '載入更早留言中...';
+      const prevTotalPages = Math.max(1, Math.ceil(state.messages.length / PAGE_SIZE));
+      try {
+        const q = query(
+          ref(db, 'messages'),
+          orderByKey(),
+          endBefore(oldestLoadedKey),
+          limitToLast(BATCH_SIZE)
+        );
+        const snap = await get(q);
+        const batch = [];
+        snap.forEach(child => {
+          batch.push({ _id: child.key, ...child.val() });
+        });
+        if (!batch.length) {
+          hasMoreMessages = false;
+          showToast('已載入全部歷史留言');
+        } else {
+          oldestLoadedKey = batch[0]._id;
+          hasMoreMessages = batch.length >= BATCH_SIZE;
+          const existingIds = new Set(state.messages.map(m => m._id));
+          const merged = [...state.messages];
+          batch.forEach(item => {
+            if (!existingIds.has(item._id)) merged.push(item);
+          });
+          merged.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          state.messages = merged;
+          currentMsgPage = prevTotalPages + 1;
+          showToast(`已再載入 ${batch.length} 則更早的守護祝福`);
+        }
+        renderMessages(true);
+      } catch (err) {
+        console.error(err);
+        showToast('載入更早留言失敗，請稍後再試');
+      } finally {
+        isLoadingMessages = false;
+        loadOlderBtn.disabled = false;
+        loadOlderBtn.textContent = `📥 載入更早的 ${BATCH_SIZE} 則留言`;
+      }
+    }
+
+    refreshMsgBtn.onclick = () => {
+      loadLatestMessages(true);
+      loadMyPinnedMessages();
+    };
+    loadOlderBtn.onclick = () => loadOlderMessages();
+
+    // ================= 4. 畫面渲染（地圖統計、分頁留言板、試算表動態紀念牆） =================
     const citySelect = document.getElementById('city-select');
     CITIES.forEach(c => {
       const opt = document.createElement('option');
       opt.value = c; opt.textContent = c;
       citySelect.appendChild(opt);
     });
-
-    function escapeHtml(str) {
-      return (str || '').replace(/[<>&"]/g, s => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[s]));
-    }
 
     function renderCounts() {
       document.getElementById('total-count').textContent = state.total.toLocaleString();
@@ -1126,64 +1316,27 @@ https://chenfinancial68.github.io/safecops/
       return pages;
     }
 
-    const findMineBtn = document.getElementById('find-mine-btn');
-    const msgPanelTitle = document.getElementById('msg-panel-title');
-
     function renderMessages(scrollToTop = false) {
       const el = document.getElementById('msg-list');
       const pagerEl = document.getElementById('msg-pagination');
-      const total = state.messages.length;
+      const loaded = state.messages.length;
       const myIds = new Set(loadMyMessageIds());
 
-      msgPanelTitle.textContent = `🕯️ 守護留言板（共 ${total} 則・每頁 ${PAGE_SIZE} 則）`;
+      updateMessageTitle();
 
-      const myFirstIdx = state.messages.findIndex(m => myIds.has(m._id));
-      if (myFirstIdx >= 0) {
-        const myPage = Math.floor(myFirstIdx / PAGE_SIZE) + 1;
-        findMineBtn.classList.add('show');
-        findMineBtn.textContent = `📍 我的留言（第 ${myPage} 頁）`;
-        findMineBtn.onclick = () => {
-          currentMsgPage = myPage;
-          renderMessages(true);
-        };
-      } else {
-        findMineBtn.classList.remove('show');
-      }
-
-      if (!total) {
+      if (!loaded) {
         el.innerHTML = '<div class="msg-card" style="color:var(--muted);">尚無留言，成為第一位留下祝福的守護者吧。</div>';
         pagerEl.innerHTML = '';
+        loadOlderWrap.style.display = 'none';
         return;
       }
 
-      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      const totalPages = Math.max(1, Math.ceil(loaded / PAGE_SIZE));
       currentMsgPage = Math.max(1, Math.min(currentMsgPage, totalPages));
       const startIdx = (currentMsgPage - 1) * PAGE_SIZE;
       const pageItems = state.messages.slice(startIdx, startIdx + PAGE_SIZE);
 
-      el.innerHTML = pageItems.map(m => {
-        const t = new Date(m.timestamp || Date.now()).toLocaleString('zh-TW', {
-          month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-        });
-        const nick = escapeHtml(m.nickname || '守護者');
-        const city = (m.city || '').trim();
-        const cityBadge = city ? `<span class="msg-city-badge">${escapeHtml(city)}</span>` : '';
-        const isMine = myIds.has(m._id);
-        const mineBadge = isMine ? '<span class="msg-mine-badge">我的留言</span>' : '';
-        const text = escapeHtml(m.text || '');
-        return `
-          <div class="msg-card ${isMine ? 'is-mine' : ''}">
-            <div class="msg-meta">
-              <span class="msg-author">
-                <span class="msg-nick">🕯️ ${nick}</span>
-                ${cityBadge}${mineBadge}
-              </span>
-              <span>${t}</span>
-            </div>
-            <div>${text}</div>
-          </div>
-        `;
-      }).join('');
+      el.innerHTML = pageItems.map(m => renderMessageCardHtml(m, myIds.has(m._id))).join('');
 
       const pageTokens = buildPageList(currentMsgPage, totalPages);
       let html = `<button type="button" class="page-btn" data-page="${currentMsgPage - 1}" ${currentMsgPage <= 1 ? 'disabled' : ''}>上一頁</button>`;
@@ -1192,7 +1345,7 @@ https://chenfinancial68.github.io/safecops/
         return `<button type="button" class="page-btn ${tok === currentMsgPage ? 'active' : ''}" data-page="${tok}">${tok}</button>`;
       }).join('');
       html += `<button type="button" class="page-btn" data-page="${currentMsgPage + 1}" ${currentMsgPage >= totalPages ? 'disabled' : ''}>下一頁</button>`;
-      html += `<div class="page-info">第 ${currentMsgPage} / ${totalPages} 頁（顯示第 ${startIdx + 1}–${Math.min(startIdx + PAGE_SIZE, total)} 則）</div>`;
+      html += `<div class="page-info">第 ${currentMsgPage} / ${totalPages} 頁（目前顯示第 ${startIdx + 1}–${Math.min(startIdx + PAGE_SIZE, loaded)} 則）</div>`;
       pagerEl.innerHTML = html;
 
       pagerEl.querySelectorAll('.page-btn[data-page]').forEach(btn => {
@@ -1204,6 +1357,9 @@ https://chenfinancial68.github.io/safecops/
           }
         };
       });
+
+      // 只要還有更早的留言就顯示續抓按鈕
+      loadOlderWrap.style.display = hasMoreMessages ? 'flex' : 'none';
 
       if (scrollToTop) {
         document.getElementById('msg-list-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1361,7 +1517,7 @@ https://chenfinancial68.github.io/safecops/
       boardCharEl.textContent = `${boardTextEl.value.length} / 50`;
     };
 
-    // ================= 4. 純台灣 22 縣市向量地圖（含澎金馬、小琉球、蘭嶼獨立圖示綁定同亮） =================
+    // ================= 5. 純台灣 22 縣市向量地圖（含澎金馬、小琉球、蘭嶼獨立圖示綁定同亮） =================
     const ISLANDS = [
       { name: '馬祖',   city: '連江縣', coords: [119.95, 26.16], dx: 0,   dy: 17, anchor: 'middle' },
       { name: '金門',   city: '金門縣', coords: [118.38, 24.44], dx: 0,   dy: 17, anchor: 'middle' },
@@ -1466,7 +1622,7 @@ https://chenfinancial68.github.io/safecops/
     }
     initMap();
 
-    // ================= 5. 早晚各 1 盞時段限制 ＋ 獨立留言送出 ＋ 12/24 20:00 倒數 =================
+    // ================= 6. 早晚各 1 盞時段限制 ＋ 獨立留言送出 ＋ 12/24 20:00 倒數 =================
     const BURN_DURATION_MS = 12 * 60 * 60 * 1000;
     const MAX_WAX_H = 210;
     const MIN_WAX_H = 48;
@@ -1474,6 +1630,7 @@ https://chenfinancial68.github.io/safecops/
     const EVENT_START_MS = new Date('2026-12-24T20:00:00+08:00').getTime();
     const EVENT_END_MS = new Date('2026-12-24T21:00:00+08:00').getTime();
     let isSubmitting = false;
+    let isSubmittingMsg = false;
     let standaloneManualLit = false;
 
     const cdTitleEl = document.getElementById('cd-title');
@@ -1599,7 +1756,7 @@ https://chenfinancial68.github.io/safecops/
 
       isSubmitting = true;
       const city = citySelect.value;
-      const nickname = resolveMessageNickname(document.getElementById('modal-nick').value);
+      const rawNick = document.getElementById('modal-nick').value;
       const text = modalTextEl.value.trim().slice(0, 50);
       modalBg.classList.remove('open');
       modalTextEl.value = '';
@@ -1609,9 +1766,18 @@ https://chenfinancial68.github.io/safecops/
         await runTransaction(ref(db, 'total'), cur => (cur || 0) + 1);
         await runTransaction(ref(db, `counts/${city}`), cur => (cur || 0) + 1);
         if (text) {
-          const pushedRef = await push(ref(db, 'messages'), { city, nickname, text, timestamp: Date.now() });
+          const nickname = await allocateMessageNickname(rawNick);
+          const timestamp = Date.now();
+          const pushedRef = await push(ref(db, 'messages'), { city, nickname, text, timestamp });
+          const newItem = { _id: pushedRef.key, city, nickname, text, timestamp };
           saveMyMessageId(pushedRef.key);
-          currentMsgPage = 1;
+          state.myMessages = [newItem, ...state.myMessages.filter(m => m._id !== newItem._id)].slice(0, 4);
+          renderMyPinnedMessages();
+          if (hasLoadedMessages) {
+            state.messages.unshift(newItem);
+            currentMsgPage = 1;
+            renderMessages();
+          }
         }
         rec.slots[slot.key] = true;
         rec.lastLitAt = Date.now();
@@ -1629,7 +1795,9 @@ https://chenfinancial68.github.io/safecops/
       }
     };
 
-    document.getElementById('board-submit-btn').onclick = async () => {
+    const boardSubmitBtn = document.getElementById('board-submit-btn');
+    boardSubmitBtn.onclick = async () => {
+      if (isSubmittingMsg) return;
       if (!db) {
         showToast('目前為離線狀態，無法送出留言');
         return;
@@ -1644,19 +1812,34 @@ https://chenfinancial68.github.io/safecops/
         showToast('請輸入祝福內容，或點擊「預設祝福」一鍵帶入');
         return;
       }
-      const nickname = resolveMessageNickname(document.getElementById('board-nick').value);
 
+      isSubmittingMsg = true;
+      boardSubmitBtn.disabled = true;
+      boardSubmitBtn.textContent = '送出中...';
       try {
-        const pushedRef = await push(ref(db, 'messages'), { city: '', nickname, text, timestamp: Date.now() });
+        const nickname = await allocateMessageNickname(document.getElementById('board-nick').value);
+        const timestamp = Date.now();
+        const pushedRef = await push(ref(db, 'messages'), { city: '', nickname, text, timestamp });
+        const newItem = { _id: pushedRef.key, city: '', nickname, text, timestamp };
         saveMyMessageId(pushedRef.key);
-        localStorage.setItem('candle_last_msg_at', String(Date.now()));
+        localStorage.setItem('candle_last_msg_at', String(timestamp));
         boardTextEl.value = '';
         boardCharEl.textContent = '0 / 50';
+
+        // 即時置頂到「我的守護祝福」與第 1 頁，無須多花流量重抓整批
+        state.myMessages = [newItem, ...state.myMessages.filter(m => m._id !== newItem._id)].slice(0, 4);
+        renderMyPinnedMessages();
+        state.messages.unshift(newItem);
         currentMsgPage = 1;
+        renderMessages();
         showToast(`💬 感謝 ${nickname} 的守護祝福！`);
       } catch (err) {
         console.error(err);
         showToast('留言失敗，請確認新版 Firebase 安全規則已發布');
+      } finally {
+        isSubmittingMsg = false;
+        boardSubmitBtn.disabled = false;
+        boardSubmitBtn.textContent = '送出守護留言';
       }
     };
 
@@ -1670,7 +1853,7 @@ https://chenfinancial68.github.io/safecops/
       }
     };
 
-    // ================= 6. 分頁切換與 ?mode=candle 直達單機模式 =================
+    // ================= 7. 分頁切換與 ?mode=candle 直達單機模式 =================
     function switchTab(tab) {
       document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.getElementById('view-map').classList.toggle('active', tab === 'map');
@@ -1678,7 +1861,10 @@ https://chenfinancial68.github.io/safecops/
       document.getElementById('view-memorial').classList.toggle('active', tab === 'memorial');
       document.getElementById('view-candle').classList.toggle('active', tab === 'candle');
       window.scrollTo({ top: 0, behavior: 'instant' });
-      if (tab === 'candle') {
+      if (tab === 'messages') {
+        if (!hasLoadedMessages) loadLatestMessages();
+        loadMyPinnedMessages();
+      } else if (tab === 'candle') {
         resetToWindyDefault();
       }
     }
@@ -1687,7 +1873,7 @@ https://chenfinancial68.github.io/safecops/
     document.getElementById('tab-memorial').onclick = () => switchTab('memorial');
     document.getElementById('tab-candle').onclick = () => switchTab('candle');
 
-    // ================= 7. 電子白蠟燭：預設晃動 ＋【守護】平靜提亮 ＋ 精簡控制列 =================
+    // ================= 8. 電子白蠟燭：預設晃動 ＋【守護】平靜提亮 ＋ 精簡控制列 =================
     const candleView = document.getElementById('view-candle');
     const flameBox = document.getElementById('flame-box');
     const flameSvg = document.getElementById('flame-svg');
@@ -2058,7 +2244,7 @@ https://chenfinancial68.github.io/safecops/
       switchTab('candle');
     }
 
-    // ================= 8. 註冊 PWA Service Worker =================
+    // ================= 9. 註冊 PWA Service Worker =================
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
