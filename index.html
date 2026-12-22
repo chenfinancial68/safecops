@@ -1,6 +1,6 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、蘭嶼離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短）＋ 長期運作版守護留言板（取消 200 則上限、按需分批載入每批 100 則無限翻頁、Firebase 獨立 messageCount 計數器解決編號重複、單點置頂「我的守護祝福」）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
-  產生時間：2026-12-22 10:49
+  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、綠島、蘭嶼六大離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短、支援「只點燈不留言」與「點燈並留言」雙按鈕）＋ 長期運作版守護留言板（按需分批載入每批 100 則無限翻頁、Firebase 獨立 messageCount 計數器、單點置頂「我的守護祝福」）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
+  產生時間：2026-12-22 14:10
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -11,589 +11,208 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#000000" />
   <style>
-    :root {
-      --bg: #0b0d12;
-      --card: #151922;
-      --border: #262c3a;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.18);
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-      min-height: 100vh; overflow-x: hidden;
-    }
+    :root { --bg:#0b0d12; --card:#151922; --border:#262c3a; --text:#f3f4f6; --muted:#9ca3af; --amber:#f59e0b; --amber-soft:rgba(245,158,11,0.18); }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif; min-height:100vh; overflow-x:hidden; }
 
-    /* 頂部導覽切換 */
-    .topbar {
-      position: sticky; top: 0; z-index: 50;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
-      padding: 9px 12px; background: rgba(11, 13, 18, 0.94);
-      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
-      transition: opacity 0.3s;
-    }
-    .brand { font-weight: 700; font-size: 14px; color: #fde68a; letter-spacing: 0.5px; white-space: nowrap; }
-    .tabs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-    .tab-btn {
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      padding: 5px 9px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
-    }
-    .tab-btn.active {
-      background: var(--amber); color: #111; border-color: var(--amber); font-weight: 700;
-    }
-    .tab-btn.info-btn {
-      border-color: rgba(245, 158, 11, 0.5); color: #fde68a; background: rgba(245, 158, 11, 0.12);
-    }
+    .topbar { position:sticky; top:0; z-index:50; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; padding:9px 12px; background:rgba(11,13,18,0.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); transition:opacity 0.3s; }
+    .brand { font-weight:700; font-size:14px; color:#fde68a; letter-spacing:0.5px; white-space:nowrap; }
+    .tabs { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+    .tab-btn { border:1px solid var(--border); background:var(--card); color:var(--muted); padding:5px 9px; border-radius:999px; font-size:12px; cursor:pointer; white-space:nowrap; }
+    .tab-btn.active { background:var(--amber); color:#111; border-color:var(--amber); font-weight:700; }
+    .tab-btn.info-btn { border-color:rgba(245,158,11,0.5); color:#fde68a; background:rgba(245,158,11,0.12); }
 
-    /* 共用容器 */
-    .view { display: none; }
-    .view.active { display: block; }
-    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .view { display:none; }
+    .view.active { display:block; }
+    .container { max-width:960px; margin:0 auto; padding:16px; }
+    .status-pill { display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px; background:var(--amber-soft); color:#fcd34d; margin-bottom:8px; }
 
-    /* 狀態橫幅 */
-    .status-pill {
-      display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px;
-      background: var(--amber-soft); color: #fcd34d; margin-bottom: 8px;
-    }
+    .hero-card { background:linear-gradient(145deg,#161b26,#10131a); border:1px solid var(--border); border-radius:16px; padding:18px; text-align:center; margin-bottom:16px; }
+    .slogan-title { font-size:18px; font-weight:700; color:#fef3c7; margin:4px 0; letter-spacing:0.8px; }
+    .slogan-sub { font-size:12px; color:var(--muted); margin:0 0 12px; line-height:1.5; }
 
-    /* 數據儀表板與守護標語 */
-    .hero-card {
-      background: linear-gradient(145deg, #161b26, #10131a);
-      border: 1px solid var(--border); border-radius: 16px; padding: 18px; text-align: center;
-      margin-bottom: 16px;
-    }
-    .slogan-title {
-      font-size: 18px; font-weight: 700; color: #fef3c7; margin: 4px 0; letter-spacing: 0.8px;
-    }
-    .slogan-sub {
-      font-size: 12px; color: var(--muted); margin: 0 0 12px; line-height: 1.5;
-    }
+    .event-countdown { max-width:380px; margin:0 auto 14px; padding:10px 12px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.32); border-radius:12px; }
+    .cd-title { font-size:12px; color:#fde68a; font-weight:600; letter-spacing:0.6px; margin-bottom:8px; }
+    .cd-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .cd-box { background:rgba(11,13,18,0.72); border:1px solid var(--border); border-radius:9px; padding:7px 4px; }
+    .cd-num { font-size:20px; font-weight:800; color:#fbbf24; line-height:1.15; font-variant-numeric:tabular-nums; }
+    .cd-unit { font-size:11px; color:var(--muted); margin-top:2px; }
+    .event-live-banner { display:none; font-size:13px; font-weight:700; color:#fef3c7; padding:6px 8px; border-radius:8px; cursor:pointer; }
+    .event-live-banner.show { display:block; }
+    .event-live-banner.live { background:rgba(245,158,11,0.24); color:#fde68a; animation:livePulse 2s infinite ease-in-out; }
+    @keyframes livePulse { 0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.35);} 50%{box-shadow:0 0 14px 2px rgba(245,158,11,0.45);} }
 
-    /* 12/24 20:00 警局守護倒數區塊 */
-    .event-countdown {
-      max-width: 380px; margin: 0 auto 14px; padding: 10px 12px;
-      background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.32);
-      border-radius: 12px;
-    }
-    .cd-title {
-      font-size: 12px; color: #fde68a; font-weight: 600; letter-spacing: 0.6px; margin-bottom: 8px;
-    }
-    .cd-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-    }
-    .cd-box {
-      background: rgba(11, 13, 18, 0.72); border: 1px solid var(--border);
-      border-radius: 9px; padding: 7px 4px;
-    }
-    .cd-num {
-      font-size: 20px; font-weight: 800; color: #fbbf24; line-height: 1.15;
-      font-variant-numeric: tabular-nums;
-    }
-    .cd-unit { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .event-live-banner {
-      display: none; font-size: 13px; font-weight: 700; color: #fef3c7;
-      padding: 6px 8px; border-radius: 8px; cursor: pointer;
-    }
-    .event-live-banner.show { display: block; }
-    .event-live-banner.live {
-      background: rgba(245, 158, 11, 0.24); color: #fde68a;
-      animation: livePulse 2s infinite ease-in-out;
-    }
-    @keyframes livePulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
-      50% { box-shadow: 0 0 14px 2px rgba(245, 158, 11, 0.45); }
-    }
+    .total-label { font-size:13px; color:var(--muted); }
+    .total-num { font-size:42px; font-weight:800; color:#fbbf24; margin:2px 0 6px; text-shadow:0 0 24px rgba(251,191,36,0.35); }
+    .personal-burn { display:inline-block; font-size:12px; color:#fde68a; background:rgba(255,255,255,0.05); border:1px solid var(--border); padding:5px 12px; border-radius:10px; margin-bottom:12px; }
+    .hero-actions { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+    .btn { border:none; border-radius:10px; padding:10px 14px; font-size:13px; font-weight:600; cursor:pointer; background:var(--amber); color:#111; }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .btn-ghost { background:var(--card); color:var(--text); border:1px solid var(--border); }
+    .btn-preset { background:var(--amber-soft); color:#fde68a; border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:4px 10px; font-size:12px; cursor:pointer; }
 
-    .total-label { font-size: 13px; color: var(--muted); }
-    .total-num {
-      font-size: 42px; font-weight: 800; color: #fbbf24; margin: 2px 0 6px;
-      text-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
-    }
-    .personal-burn {
-      display: inline-block; font-size: 12px; color: #fde68a;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
-      padding: 5px 12px; border-radius: 10px; margin-bottom: 12px;
-    }
-    .hero-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-    .btn {
-      border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
-      cursor: pointer; background: var(--amber); color: #111;
-    }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-ghost {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-    }
-    .btn-preset {
-      background: var(--amber-soft); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer;
-    }
+    .grid { display:grid; grid-template-columns:1.15fr 0.85fr; gap:16px; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; }
+    .panel h3 { margin:0 0 10px; font-size:15px; color:#fde68a; }
+    #map-box { width:100%; height:440px; position:relative; display:flex; align-items:center; justify-content:center; }
+    #map-box svg { width:100%; height:100%; }
+    .county { stroke:#0b0d12; stroke-width:0.8; cursor:pointer; transition:fill 0.25s,opacity 0.2s; }
+    .county:hover { opacity:0.85; stroke:#fef08a; stroke-width:1.4; }
 
-    /* 地圖與排行網格 */
-    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-    .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
-    }
-    .panel h3 { margin: 0 0 10px; font-size: 15px; color: #fde68a; }
-    #map-box { width: 100%; height: 440px; position: relative; display: flex; align-items: center; justify-content: center; }
-    #map-box svg { width: 100%; height: 100%; }
-    .county {
-      stroke: #0b0d12; stroke-width: 0.8; cursor: pointer; transition: fill 0.25s, opacity 0.2s;
-    }
-    .county:hover { opacity: 0.85; stroke: #fef08a; stroke-width: 1.4; }
+    .island-marker { cursor:pointer; }
+    .island-marker:hover .island-dot { stroke:#fef08a; stroke-width:1.8; }
+    .island-halo { fill:#fbbf24; opacity:0; pointer-events:none; transition:opacity 0.35s ease; }
+    .island-dot { stroke:#0b0d12; stroke-width:1.2; transition:fill 0.25s ease; }
+    .island-flame { fill:#fff7d6; opacity:0; pointer-events:none; filter:drop-shadow(0 0 4px #f59e0b); transition:opacity 0.3s ease; }
+    .island-label { font-size:11px; font-weight:600; fill:#9ca3af; paint-order:stroke; stroke:#0b0d12; stroke-width:3px; stroke-linejoin:round; pointer-events:none; transition:fill 0.25s ease; }
+    .island-marker.lit .island-label { fill:#fde68a; }
+    .island-marker.lit .island-flame { opacity:1; }
 
-    /* 離島燭光圖示、光暈與標籤 */
-    .island-marker { cursor: pointer; }
-    .island-marker:hover .island-dot { stroke: #fef08a; stroke-width: 1.8; }
-    .island-halo {
-      fill: #fbbf24; opacity: 0; pointer-events: none;
-      transition: opacity 0.35s ease;
-    }
-    .island-dot {
-      stroke: #0b0d12; stroke-width: 1.2;
-      transition: fill 0.25s ease;
-    }
-    .island-flame {
-      fill: #fff7d6; opacity: 0; pointer-events: none;
-      filter: drop-shadow(0 0 4px #f59e0b);
-      transition: opacity 0.3s ease;
-    }
-    .island-label {
-      font-size: 11px; font-weight: 600; fill: #9ca3af;
-      paint-order: stroke; stroke: #0b0d12; stroke-width: 3px; stroke-linejoin: round;
-      pointer-events: none; transition: fill 0.25s ease;
-    }
-    .island-marker.lit .island-label { fill: #fde68a; }
-    .island-marker.lit .island-flame { opacity: 1; }
+    .city-list { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; max-height:440px; overflow-y:auto; }
+    .city-item { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#10141d; border:1px solid var(--border); border-radius:10px; font-size:13px; cursor:pointer; }
+    .city-item:hover { border-color:var(--amber); }
+    .city-count { color:#fbbf24; font-weight:700; }
 
-    /* 22縣市快速點選/排行 */
-    .city-list {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-      max-height: 440px; overflow-y: auto;
-    }
-    .city-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 10px; background: #10141d; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 13px; cursor: pointer;
-    }
-    .city-item:hover { border-color: var(--amber); }
-    .city-count { color: #fbbf24; font-weight: 700; }
+    .board-form { margin-bottom:16px; }
+    .field { margin-bottom:12px; }
+    .field-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; gap:8px; }
+    .field label { display:block; font-size:12px; color:var(--muted); margin:0; }
+    .char-count { font-size:11px; color:var(--muted); margin-top:4px; }
+    .field input, .field select, .field textarea { width:100%; background:#0d1017; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:14px; font-family:inherit; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline:none; border-color:var(--amber); }
 
-    /* 守護留言板（長期運作分批載入＋置頂我的留言） */
-    .board-form { margin-bottom: 16px; }
-    .field { margin-bottom: 12px; }
-    .field-head {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 5px; gap: 8px;
-    }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin: 0; }
-    .char-count { font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .field input, .field select, .field textarea {
-      width: 100%; background: #0d1017; color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px; font-size: 14px; font-family: inherit;
-    }
-    .field input:focus, .field select:focus, .field textarea:focus {
-      outline: none; border-color: var(--amber);
-    }
+    .my-pinned-panel { display:none; margin-bottom:16px; border-color:rgba(245,158,11,0.55); background:linear-gradient(145deg,rgba(245,158,11,0.1),#151922); }
+    .my-pinned-panel.show { display:block; }
+    .my-pinned-sub { font-size:12px; color:var(--muted); margin:-4px 0 10px; }
 
-    /* 置頂「我的守護祝福」專屬區塊 */
-    .my-pinned-panel {
-      display: none; margin-bottom: 16px;
-      border-color: rgba(245, 158, 11, 0.55);
-      background: linear-gradient(145deg, rgba(245, 158, 11, 0.1), #151922);
-    }
-    .my-pinned-panel.show { display: block; }
-    .my-pinned-sub {
-      font-size: 12px; color: var(--muted); margin: -4px 0 10px;
-    }
+    .msg-panel-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    .msg-panel-head h3 { margin:0; }
+    .msg-head-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .refresh-msg-btn { background:#10141d; color:#fde68a; border:1px solid rgba(245,158,11,0.45); border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer; }
+    .refresh-msg-btn:hover { background:var(--amber-soft); }
+    .refresh-msg-btn:disabled { opacity:0.5; cursor:not-allowed; }
 
-    .msg-panel-head {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 8px; margin-bottom: 12px;
-    }
-    .msg-panel-head h3 { margin: 0; }
-    .msg-head-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .refresh-msg-btn {
-      background: #10141d; color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 999px; padding: 4px 11px; font-size: 12px; cursor: pointer;
-    }
-    .refresh-msg-btn:hover { background: var(--amber-soft); }
-    .refresh-msg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .msg-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    @media (max-width:680px) { .msg-grid { grid-template-columns:1fr; } }
+    .msg-card { background:#10141d; border:1px solid var(--border); border-radius:12px; padding:12px; font-size:14px; line-height:1.55; word-break:break-word; }
+    .msg-card.is-mine { border-color:rgba(245,158,11,0.72); background:linear-gradient(145deg,rgba(245,158,11,0.11),#10141d); }
+    .msg-meta { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12px; color:var(--muted); margin-bottom:6px; flex-wrap:wrap; }
+    .msg-author { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .msg-nick { color:#fcd34d; font-weight:600; }
+    .msg-city-badge { font-size:11px; padding:1px 7px; border-radius:999px; background:var(--amber-soft); color:#fde68a; border:1px solid rgba(245,158,11,0.35); }
+    .msg-mine-badge { font-size:10.5px; padding:1px 6px; border-radius:999px; background:var(--amber); color:#111; font-weight:700; }
 
-    .msg-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-    }
-    @media (max-width: 680px) { .msg-grid { grid-template-columns: 1fr; } }
-    .msg-card {
-      background: #10141d; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
-      font-size: 14px; line-height: 1.55; word-break: break-word;
-    }
-    .msg-card.is-mine {
-      border-color: rgba(245, 158, 11, 0.72);
-      background: linear-gradient(145deg, rgba(245, 158, 11, 0.11), #10141d);
-    }
-    .msg-meta {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      font-size: 12px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
-    }
-    .msg-author { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .msg-nick { color: #fcd34d; font-weight: 600; }
-    .msg-city-badge {
-      font-size: 11px; padding: 1px 7px; border-radius: 999px;
-      background: var(--amber-soft); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .msg-mine-badge {
-      font-size: 10.5px; padding: 1px 6px; border-radius: 999px;
-      background: var(--amber); color: #111; font-weight: 700;
-    }
+    .pagination { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:6px; margin-top:16px; }
+    .page-btn { min-width:34px; height:34px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:#10141d; color:var(--text); font-size:13px; cursor:pointer; }
+    .page-btn:hover:not(:disabled) { border-color:var(--amber); color:#fde68a; }
+    .page-btn.active { background:var(--amber); color:#111; border-color:var(--amber); font-weight:700; }
+    .page-btn:disabled { opacity:0.4; cursor:not-allowed; }
+    .page-ellipsis { color:var(--muted); font-size:13px; padding:0 4px; }
+    .page-info { width:100%; text-align:center; font-size:12px; color:var(--muted); margin-top:4px; }
+    .load-older-wrap { display:flex; justify-content:center; margin-top:12px; }
+    .load-older-btn { background:var(--amber-soft); color:#fde68a; border:1px solid rgba(245,158,11,0.48); border-radius:999px; padding:8px 18px; font-size:13px; font-weight:600; cursor:pointer; }
+    .load-older-btn:hover:not(:disabled) { background:rgba(245,158,11,0.28); }
+    .load-older-btn:disabled { opacity:0.5; cursor:not-allowed; }
 
-    /* 分頁頁碼與載入更早按鈕 */
-    .pagination {
-      display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
-      gap: 6px; margin-top: 16px;
-    }
-    .page-btn {
-      min-width: 34px; height: 34px; padding: 0 10px;
-      border-radius: 8px; border: 1px solid var(--border); background: #10141d;
-      color: var(--text); font-size: 13px; cursor: pointer;
-    }
-    .page-btn:hover:not(:disabled) { border-color: var(--amber); color: #fde68a; }
-    .page-btn.active {
-      background: var(--amber); color: #111; border-color: var(--amber); font-weight: 700;
-    }
-    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .page-ellipsis { color: var(--muted); font-size: 13px; padding: 0 4px; }
-    .page-info {
-      width: 100%; text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px;
-    }
-    .load-older-wrap {
-      display: flex; justify-content: center; margin-top: 12px;
-    }
-    .load-older-btn {
-      background: var(--amber-soft); color: #fde68a;
-      border: 1px solid rgba(245, 158, 11, 0.48); border-radius: 999px;
-      padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .load-older-btn:hover:not(:disabled) { background: rgba(245, 158, 11, 0.28); }
-    .load-older-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .memorial-intro { background:linear-gradient(145deg,#161b26,#10131a); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px; }
+    .memorial-intro h2 { margin:0 0 8px; font-size:19px; color:#fef3c7; letter-spacing:0.6px; font-family:"Noto Serif TC","Songti TC",serif; }
+    .memorial-intro p { margin:0 0 12px; font-size:13px; color:#d1d5db; line-height:1.65; }
+    .memorial-note { font-size:12px; color:#fcd34d; background:var(--amber-soft); border-left:3px solid var(--amber); padding:8px 12px; border-radius:0 8px 8px 0; line-height:1.55; }
+    .filter-bar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+    .filter-chip { border:1px solid var(--border); background:var(--card); color:var(--muted); padding:6px 12px; border-radius:999px; font-size:12px; cursor:pointer; }
+    .filter-chip.active { background:var(--amber-soft); color:#fde68a; border-color:var(--amber); font-weight:600; }
+    .timeline { position:relative; padding-left:24px; display:flex; flex-direction:column; gap:14px; }
+    .timeline::before { content:""; position:absolute; left:7px; top:8px; bottom:8px; width:2px; background:linear-gradient(to bottom,rgba(245,158,11,0.7),rgba(156,163,175,0.2)); }
+    .tl-item { position:relative; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+    .tl-item.ongoing { border-color:rgba(245,158,11,0.45); }
+    .tl-dot { position:absolute; left:-22px; top:18px; width:12px; height:12px; border-radius:50%; background:#4b5563; border:2px solid var(--bg); }
+    .tl-item.ongoing .tl-dot { background:#fbbf24; box-shadow:0 0 12px rgba(251,191,36,0.8); }
+    .tl-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+    .tl-date { font-size:12px; color:var(--muted); font-weight:600; }
+    .tl-tags { display:flex; gap:6px; flex-wrap:wrap; }
+    .tl-tag { font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.06); color:#d1d5db; border:1px solid var(--border); }
+    .tl-tag.status-ongoing { background:rgba(245,158,11,0.18); color:#fde68a; border-color:rgba(245,158,11,0.5); }
+    .tl-officer { font-size:16px; font-weight:700; color:#fef3c7; margin:0 0 6px; }
+    .tl-desc { font-size:13px; color:#e5e7eb; line-height:1.6; margin:0 0 8px; }
+    .tl-trial { font-size:12.5px; color:#d1d5db; background:#10141d; border:1px solid var(--border); border-radius:10px; padding:8px 10px; line-height:1.55; margin-bottom:10px; }
+    .tl-trial strong { color:#fcd34d; }
+    .tl-foot { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .tl-suspect { font-size:12px; color:var(--muted); }
+    .tl-tribute-btn { background:transparent; color:#fde68a; border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer; }
+    .tl-tribute-btn:hover { background:var(--amber-soft); }
 
-    /* ================= 十年殉職案件時間軸／紀念牆 ================= */
-    .memorial-intro {
-      background: linear-gradient(145deg, #161b26, #10131a);
-      border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px;
-    }
-    .memorial-intro h2 {
-      margin: 0 0 8px; font-size: 19px; color: #fef3c7; letter-spacing: 0.6px;
-      font-family: "Noto Serif TC", "Songti TC", serif;
-    }
-    .memorial-intro p {
-      margin: 0 0 12px; font-size: 13px; color: #d1d5db; line-height: 1.65;
-    }
-    .memorial-note {
-      font-size: 12px; color: #fcd34d; background: var(--amber-soft);
-      border-left: 3px solid var(--amber); padding: 8px 12px; border-radius: 0 8px 8px 0;
-      line-height: 1.55;
-    }
-    .filter-bar {
-      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
-    }
-    .filter-chip {
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer;
-    }
-    .filter-chip.active {
-      background: var(--amber-soft); color: #fde68a; border-color: var(--amber); font-weight: 600;
-    }
-    .timeline {
-      position: relative; padding-left: 24px; display: flex; flex-direction: column; gap: 14px;
-    }
-    .timeline::before {
-      content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px;
-      background: linear-gradient(to bottom, rgba(245, 158, 11, 0.7), rgba(156, 163, 175, 0.2));
-    }
-    .tl-item {
-      position: relative; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 16px;
-    }
-    .tl-item.ongoing { border-color: rgba(245, 158, 11, 0.45); }
-    .tl-dot {
-      position: absolute; left: -22px; top: 18px; width: 12px; height: 12px; border-radius: 50%;
-      background: #4b5563; border: 2px solid var(--bg);
-    }
-    .tl-item.ongoing .tl-dot {
-      background: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
-    }
-    .tl-top {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 6px; margin-bottom: 6px;
-    }
-    .tl-date { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .tl-tags { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tl-tag {
-      font-size: 11px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06); color: #d1d5db; border: 1px solid var(--border);
-    }
-    .tl-tag.status-ongoing {
-      background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.5);
-    }
-    .tl-officer {
-      font-size: 16px; font-weight: 700; color: #fef3c7; margin: 0 0 6px;
-    }
-    .tl-desc {
-      font-size: 13px; color: #e5e7eb; line-height: 1.6; margin: 0 0 8px;
-    }
-    .tl-trial {
-      font-size: 12.5px; color: #d1d5db; background: #10141d; border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 10px; line-height: 1.55; margin-bottom: 10px;
-    }
-    .tl-trial strong { color: #fcd34d; }
-    .tl-foot {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    }
-    .tl-suspect { font-size: 12px; color: var(--muted); }
-    .tl-tribute-btn {
-      background: transparent; color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
-    }
-    .tl-tribute-btn:hover { background: var(--amber-soft); }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:100; display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .modal { width:100%; max-width:400px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+    .modal h4 { margin:0 0 6px; color:#fde68a; font-size:17px; }
+    .modal-hint { font-size:12px; color:var(--muted); margin:0 0 12px; }
 
-    /* 點燈彈窗與活動說明彈窗 */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100;
-      display: none; align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-bg.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px;
-    }
-    .modal h4 { margin: 0 0 6px; color: #fde68a; font-size: 17px; }
-    .modal-hint { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+    .info-modal { max-width:520px; max-height:85vh; display:flex; flex-direction:column; padding:0; overflow:hidden; }
+    .info-modal-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:15px 18px; border-bottom:1px solid var(--border); background:#10141d; }
+    .info-modal-head h4 { margin:0; font-size:16px; color:#fde68a; }
+    .info-close-x { border:1px solid var(--border); background:var(--card); color:var(--muted); width:28px; height:28px; border-radius:999px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .info-modal-body { padding:16px 18px; overflow-y:auto; font-size:13.5px; line-height:1.7; color:#e5e7eb; }
+    .info-modal-body p { margin:0 0 11px; }
+    .info-lead { font-size:15px; font-weight:700; color:#fef3c7; margin-bottom:12px !important; }
+    .info-stage { background:#10141d; border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin:12px 0; }
+    .info-stage-title { font-size:14px; font-weight:700; color:#fcd34d; margin-bottom:6px; }
+    .info-tags { display:inline-block; margin-top:6px; padding:4px 9px; border-radius:8px; background:var(--amber-soft); color:#fde68a; font-size:12.5px; font-weight:600; }
+    .info-link { color:#fbbf24; word-break:break-all; text-decoration:underline; }
+    .info-closing { margin-top:14px; padding:12px 14px; border-left:3px solid var(--amber); background:rgba(245,158,11,0.08); border-radius:0 10px 10px 0; color:#fef3c7; font-size:13.5px; }
+    .info-modal-foot { display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid var(--border); background:#10141d; }
 
-    /* 活動說明彈窗樣式 */
-    .info-modal {
-      max-width: 520px; max-height: 85vh; display: flex; flex-direction: column; padding: 0; overflow: hidden;
-    }
-    .info-modal-head {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 15px 18px; border-bottom: 1px solid var(--border); background: #10141d;
-    }
-    .info-modal-head h4 { margin: 0; font-size: 16px; color: #fde68a; }
-    .info-close-x {
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      width: 28px; height: 28px; border-radius: 999px; font-size: 14px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .info-modal-body {
-      padding: 16px 18px; overflow-y: auto; font-size: 13.5px; line-height: 1.7; color: #e5e7eb;
-    }
-    .info-modal-body p { margin: 0 0 11px; }
-    .info-lead {
-      font-size: 15px; font-weight: 700; color: #fef3c7; margin-bottom: 12px !important;
-    }
-    .info-stage {
-      background: #10141d; border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 14px; margin: 12px 0;
-    }
-    .info-stage-title {
-      font-size: 14px; font-weight: 700; color: #fcd34d; margin-bottom: 6px;
-    }
-    .info-tags {
-      display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 8px;
-      background: var(--amber-soft); color: #fde68a; font-size: 12.5px; font-weight: 600;
-    }
-    .info-link {
-      color: #fbbf24; word-break: break-all; text-decoration: underline;
-    }
-    .info-closing {
-      margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--amber);
-      background: rgba(245, 158, 11, 0.08); border-radius: 0 10px 10px 0;
-      color: #fef3c7; font-size: 13.5px;
-    }
-    .info-modal-foot {
-      display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px;
-      border-top: 1px solid var(--border); background: #10141d;
-    }
+    /* 高質感電子白蠟燭 */
+    #view-candle { position:fixed; inset:0; background:#090b10; z-index:40; overflow:hidden; touch-action:none; user-select:none; transition:background 0.4s ease,color 0.4s ease; }
+    #view-candle.theme-warm { background:#f6f2eb; }
+    #view-candle.active { display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding-top:58px; }
+    .candle-header { text-align:center; z-index:5; pointer-events:none; transition:opacity 0.3s; }
+    .candle-total-label { font-size:12.5px; letter-spacing:2px; color:#9ca3af; margin-bottom:2px; }
+    .candle-total-num { font-size:46px; font-weight:800; line-height:1.08; color:#fbbf24; text-shadow:0 0 26px rgba(251,191,36,0.42); font-variant-numeric:tabular-nums; }
+    .candle-event-pill { display:inline-block; margin-top:6px; padding:3px 11px; border-radius:999px; font-size:11.5px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.32); font-variant-numeric:tabular-nums; }
+    .theme-warm .candle-total-label { color:#8c8275; }
+    .theme-warm .candle-total-num { color:#b45309; text-shadow:0 2px 14px rgba(217,119,6,0.2); }
+    .theme-warm .candle-event-pill { color:#854d0e; background:rgba(217,119,6,0.1); border-color:rgba(217,119,6,0.28); }
 
-    /* ================= 高質感電子白蠟燭 ================= */
-    #view-candle {
-      position: fixed; inset: 0; background: #090b10; z-index: 40;
-      overflow: hidden; touch-action: none; user-select: none;
-      transition: background 0.4s ease, color 0.4s ease;
-    }
-    #view-candle.theme-warm { background: #f6f2eb; }
-    #view-candle.active {
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding-top: 58px;
-    }
-    .candle-header {
-      text-align: center; z-index: 5; pointer-events: none; transition: opacity 0.3s;
-    }
-    .candle-total-label {
-      font-size: 12.5px; letter-spacing: 2px; color: #9ca3af; margin-bottom: 2px;
-    }
-    .candle-total-num {
-      font-size: 46px; font-weight: 800; line-height: 1.08; color: #fbbf24;
-      text-shadow: 0 0 26px rgba(251, 191, 36, 0.42);
-      font-variant-numeric: tabular-nums;
-    }
-    .candle-event-pill {
-      display: inline-block; margin-top: 6px; padding: 3px 11px; border-radius: 999px;
-      font-size: 11.5px; color: #fde68a; background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.32); font-variant-numeric: tabular-nums;
-    }
-    .theme-warm .candle-total-label { color: #8c8275; }
-    .theme-warm .candle-total-num {
-      color: #b45309; text-shadow: 0 2px 14px rgba(217, 119, 6, 0.2);
-    }
-    .theme-warm .candle-event-pill {
-      color: #854d0e; background: rgba(217, 119, 6, 0.1); border-color: rgba(217, 119, 6, 0.28);
-    }
+    .candle-stage { position:relative; width:100%; flex:1; display:flex; align-items:flex-end; justify-content:center; padding-bottom:126px; }
+    .candle-wrap { position:relative; display:flex; flex-direction:column; align-items:center; }
+    .flame-box { position:relative; width:100px; height:118px; display:flex; align-items:flex-end; justify-content:center; cursor:pointer; margin-bottom:-8px; z-index:4; }
+    .ambient-glow { position:absolute; left:50%; top:68%; width:360px; height:360px; margin-left:-180px; margin-top:-180px; border-radius:50%; background:radial-gradient(circle,rgba(255,190,102,0.44) 0%,rgba(255,148,52,0.16) 42%,rgba(255,148,52,0) 72%); pointer-events:none; will-change:transform,opacity; transition:background 0.5s ease; }
+    .theme-warm .ambient-glow { background:radial-gradient(circle,rgba(255,174,82,0.38) 0%,rgba(255,165,76,0.14) 44%,rgba(246,242,235,0) 72%); }
+    #view-candle.guard-active .ambient-glow { background:radial-gradient(circle,rgba(255,224,145,0.72) 0%,rgba(255,176,68,0.34) 38%,rgba(255,145,36,0.12) 62%,rgba(255,145,36,0) 78%); }
+    #view-candle.theme-warm.guard-active .ambient-glow { background:radial-gradient(circle,rgba(255,198,92,0.62) 0%,rgba(255,168,66,0.28) 42%,rgba(246,242,235,0) 76%); }
+    .flame-svg { width:72px; height:106px; overflow:visible; position:relative; z-index:2; transform-origin:50% 94%; filter:drop-shadow(0 0 16px rgba(255,155,45,0.6)); will-change:transform,opacity; transition:filter 0.5s ease; }
+    #view-candle.guard-active .flame-svg { filter:drop-shadow(0 0 26px rgba(255,195,80,0.92)); }
+    .candle-off .flame-svg, .candle-off .ambient-glow, .candle-off .wick-ember { opacity:0 !important; }
 
-    .candle-stage {
-      position: relative; width: 100%; flex: 1; display: flex;
-      align-items: flex-end; justify-content: center; padding-bottom: 126px;
-    }
-    .candle-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+    .smoke { position:absolute; z-index:5; bottom:14px; width:10px; height:10px; border-radius:50%; background:rgba(180,175,168,0.5); filter:blur(4px); opacity:0; pointer-events:none; }
+    .smoke.rise { animation:smokeRise 1.6s ease-out forwards; }
+    .wick { position:relative; width:4px; height:15px; border-radius:2px 2px 1px 1px; background:linear-gradient(to bottom,#2a201a,#634f40); margin-bottom:-5px; z-index:3; transform:rotate(3deg); }
+    .wick-ember { position:absolute; top:-2px; left:50%; transform:translateX(-50%); width:6px; height:6px; border-radius:50%; background:radial-gradient(circle,#fff3c4 0%,#ff5a1f 55%,#b91c1c 100%); box-shadow:0 0 10px 2px rgba(255,90,31,0.9); opacity:0.35; pointer-events:none; will-change:opacity,transform; }
 
-    .flame-box {
-      position: relative; width: 100px; height: 118px; display: flex;
-      align-items: flex-end; justify-content: center; cursor: pointer;
-      margin-bottom: -8px; z-index: 4;
-    }
-    .ambient-glow {
-      position: absolute; left: 50%; top: 68%; width: 360px; height: 360px;
-      margin-left: -180px; margin-top: -180px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 190, 102, 0.44) 0%, rgba(255, 148, 52, 0.16) 42%, rgba(255, 148, 52, 0) 72%);
-      pointer-events: none; will-change: transform, opacity;
-      transition: background 0.5s ease;
-    }
-    .theme-warm .ambient-glow {
-      background: radial-gradient(circle, rgba(255, 174, 82, 0.38) 0%, rgba(255, 165, 76, 0.14) 44%, rgba(246, 242, 235, 0) 72%);
-    }
+    .wax-body { --wax-glow:1; width:104px; height:210px; border-radius:10px 10px 8px 8px; position:relative; z-index:2; background:linear-gradient(to right,#cfc9be 0%,#ebe6dc 24%,#faf8f3 48%,#f1ece2 76%,#cfc8bc 100%); box-shadow:0 18px 38px rgba(0,0,0,0.35); transition:height 0.8s ease; }
+    .theme-warm .wax-body { box-shadow:0 14px 28px rgba(130,110,85,0.14); }
+    .wax-body::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(to bottom,rgba(255,176,82,0.48) 0%,rgba(255,196,120,0.2) 38%,rgba(255,196,120,0) 72%); opacity:var(--wax-glow); pointer-events:none; }
+    #view-candle.guard-active .wax-body::after { background:linear-gradient(to bottom,rgba(255,196,102,0.68) 0%,rgba(255,206,130,0.28) 44%,rgba(255,196,120,0) 78%); }
+    .candle-off .wax-body::after { opacity:0 !important; }
+    .wax-top { position:absolute; top:-7px; left:0; width:100%; height:14px; border-radius:50%; background:radial-gradient(ellipse at 50% 55%,#f7dec0 0%,#e5dccf 62%,#d8cfc2 100%); box-shadow:inset 0 1px 3px rgba(120,95,65,0.22); }
+    .candle-off .wax-top { background:radial-gradient(ellipse at center,#ebe6dd 0%,#dcd6cb 75%,#ccc5b9 100%); }
+    @keyframes smokeRise { 0%{opacity:0.7;transform:translateY(0) scale(1);} 100%{opacity:0;transform:translateY(-90px) translateX(18px) scale(3.5);} }
 
-    /* 守護模式：光暈更亮更飽滿、火苗外緣輝光與蠟身透光同步增強 */
-    #view-candle.guard-active .ambient-glow {
-      background: radial-gradient(circle,
-        rgba(255, 224, 145, 0.72) 0%,
-        rgba(255, 176, 68, 0.34) 38%,
-        rgba(255, 145, 36, 0.12) 62%,
-        rgba(255, 145, 36, 0) 78%);
-    }
-    #view-candle.theme-warm.guard-active .ambient-glow {
-      background: radial-gradient(circle,
-        rgba(255, 198, 92, 0.62) 0%,
-        rgba(255, 168, 66, 0.28) 42%,
-        rgba(246, 242, 235, 0) 76%);
-    }
-    .flame-svg {
-      width: 72px; height: 106px; overflow: visible; position: relative; z-index: 2;
-      transform-origin: 50% 94%;
-      filter: drop-shadow(0 0 16px rgba(255, 155, 45, 0.6));
-      will-change: transform, opacity;
-      transition: filter 0.5s ease;
-    }
-    #view-candle.guard-active .flame-svg {
-      filter: drop-shadow(0 0 26px rgba(255, 195, 80, 0.92));
-    }
-    .candle-off .flame-svg, .candle-off .ambient-glow, .candle-off .wick-ember { opacity: 0 !important; }
+    .candle-hud { position:fixed; bottom:14px; left:0; right:0; z-index:60; display:flex; flex-direction:column; align-items:center; gap:6px; transition:opacity 0.3s; padding:0 12px; text-align:center; }
+    .pure-mode .candle-hud, .pure-mode .topbar, .pure-mode .candle-header { opacity:0; pointer-events:none; }
+    .hud-btns { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:2px; }
+    .hud-btn { display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.1); color:#e5e7eb; border:1px solid rgba(255,255,255,0.18); padding:6px 13px; border-radius:999px; font-size:12.5px; cursor:pointer; min-height:32px; }
+    .hud-btn.icon-only { padding:6px 10px; }
+    .hud-btn.on { background:rgba(245,158,11,0.26); border-color:#f59e0b; color:#fde68a; font-weight:600; }
+    .hud-sub { font-size:11.5px; color:#9ca3af; }
+    .hud-burn { font-size:13px; color:#fde68a; letter-spacing:0.5px; }
+    .theme-warm .hud-burn { color:#5c5144; font-family:"Noto Serif TC","Songti TC",serif; }
+    .theme-warm .hud-sub { color:#8c8275; }
+    .theme-warm .hud-btn { background:rgba(46,42,37,0.06); color:#4a433b; border-color:rgba(46,42,37,0.16); }
+    .theme-warm .hud-btn.on { background:rgba(217,119,6,0.16); border-color:#d97706; color:#92400e; }
 
-    .smoke {
-      position: absolute; z-index: 5; bottom: 14px; width: 10px; height: 10px; border-radius: 50%;
-      background: rgba(180, 175, 168, 0.5); filter: blur(4px); opacity: 0; pointer-events: none;
-    }
-    .smoke.rise { animation: smokeRise 1.6s ease-out forwards; }
-
-    .wick {
-      position: relative; width: 4px; height: 15px; border-radius: 2px 2px 1px 1px;
-      background: linear-gradient(to bottom, #2a201a, #634f40);
-      margin-bottom: -5px; z-index: 3;
-      transform: rotate(3deg);
-    }
-    .wick-ember {
-      position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
-      width: 6px; height: 6px; border-radius: 50%;
-      background: radial-gradient(circle, #fff3c4 0%, #ff5a1f 55%, #b91c1c 100%);
-      box-shadow: 0 0 10px 2px rgba(255, 90, 31, 0.9);
-      opacity: 0.35; pointer-events: none; will-change: opacity, transform;
-    }
-
-    .wax-body {
-      --wax-glow: 1;
-      width: 104px; height: 210px; border-radius: 10px 10px 8px 8px;
-      position: relative; z-index: 2;
-      background: linear-gradient(to right,
-        #cfc9be 0%, #ebe6dc 24%, #faf8f3 48%, #f1ece2 76%, #cfc8bc 100%);
-      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.35);
-      transition: height 0.8s ease;
-    }
-    .theme-warm .wax-body { box-shadow: 0 14px 28px rgba(130, 110, 85, 0.14); }
-    .wax-body::after {
-      content: ""; position: absolute; inset: 0; border-radius: inherit;
-      background: linear-gradient(to bottom,
-        rgba(255, 176, 82, 0.48) 0%,
-        rgba(255, 196, 120, 0.2) 38%,
-        rgba(255, 196, 120, 0) 72%);
-      opacity: var(--wax-glow);
-      pointer-events: none;
-    }
-    #view-candle.guard-active .wax-body::after {
-      background: linear-gradient(to bottom,
-        rgba(255, 196, 102, 0.68) 0%,
-        rgba(255, 206, 130, 0.28) 44%,
-        rgba(255, 196, 120, 0) 78%);
-    }
-    .candle-off .wax-body::after { opacity: 0 !important; }
-    .wax-top {
-      position: absolute; top: -7px; left: 0; width: 100%; height: 14px; border-radius: 50%;
-      background: radial-gradient(ellipse at 50% 55%, #f7dec0 0%, #e5dccf 62%, #d8cfc2 100%);
-      box-shadow: inset 0 1px 3px rgba(120, 95, 65, 0.22);
-    }
-    .candle-off .wax-top {
-      background: radial-gradient(ellipse at center, #ebe6dd 0%, #dcd6cb 75%, #ccc5b9 100%);
-    }
-
-    @keyframes smokeRise {
-      0% { opacity: 0.7; transform: translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateY(-90px) translateX(18px) scale(3.5); }
-    }
-
-    .candle-hud {
-      position: fixed; bottom: 14px; left: 0; right: 0; z-index: 60;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      transition: opacity 0.3s; padding: 0 12px; text-align: center;
-    }
-    .pure-mode .candle-hud, .pure-mode .topbar, .pure-mode .candle-header { opacity: 0; pointer-events: none; }
-    .hud-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 2px; }
-    .hud-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      background: rgba(255,255,255,0.1); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.18);
-      padding: 6px 13px; border-radius: 999px; font-size: 12.5px; cursor: pointer;
-      min-height: 32px;
-    }
-    .hud-btn.icon-only { padding: 6px 10px; }
-    .hud-btn.on { background: rgba(245, 158, 11, 0.26); border-color: #f59e0b; color: #fde68a; font-weight: 600; }
-    .hud-sub { font-size: 11.5px; color: #9ca3af; }
-    .hud-burn { font-size: 13px; color: #fde68a; letter-spacing: 0.5px; }
-
-    .theme-warm .hud-burn { color: #5c5144; font-family: "Noto Serif TC", "Songti TC", serif; }
-    .theme-warm .hud-sub { color: #8c8275; }
-    .theme-warm .hud-btn {
-      background: rgba(46, 42, 37, 0.06); color: #4a433b; border-color: rgba(46, 42, 37, 0.16);
-    }
-    .theme-warm .hud-btn.on {
-      background: rgba(217, 119, 6, 0.16); border-color: #d97706; color: #92400e;
-    }
-
-    .toast {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 200;
-      background: #1f2937; color: #fde68a; border: 1px solid #f59e0b;
-      padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none;
-      max-width: 90vw; text-align: center;
-    }
+    .toast { position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:200; background:#1f2937; color:#fde68a; border:1px solid #f59e0b; padding:8px 16px; border-radius:999px; font-size:13px; display:none; max-width:90vw; text-align:center; }
   </style>
 </head>
 <body>
@@ -617,7 +236,6 @@
         <div class="slogan-title">早晚點燃，守護 110</div>
         <div class="slogan-sub">一盞燭光燃燒 12 小時・早晚各點一盞，接力陪伴基層員警 24 小時</div>
 
-        <!-- 距離 12/24 20:00 警局守護三階段倒數 -->
         <div class="event-countdown" id="event-countdown">
           <div class="cd-title" id="cd-title">⏳ 距離 12/24 20:00 警局守護倒數</div>
           <div class="cd-grid" id="cd-grid">
@@ -642,7 +260,7 @@
 
       <div class="grid">
         <div class="panel">
-          <h3>台灣 22 縣市燭光分佈（含澎金馬、小琉球、蘭嶼，點擊即可點燈）</h3>
+          <h3>台灣 22 縣市燭光分佈（含澎金馬、小琉球、綠島、蘭嶼，點擊即可點燈）</h3>
           <div id="map-box"><span style="color:var(--muted);font-size:13px;">地圖載入中...</span></div>
         </div>
         <div class="panel">
@@ -653,7 +271,7 @@
     </div>
   </section>
 
-  <!-- 分頁二：守護留言板（長期運作分批載入＋置頂我的留言） -->
+  <!-- 分頁二：守護留言板 -->
   <section id="view-messages" class="view">
     <div class="container">
       <div class="panel board-form">
@@ -673,7 +291,6 @@
         <button class="btn" id="board-submit-btn">送出守護留言</button>
       </div>
 
-      <!-- 單點置頂：我的守護祝福（無論總留言累積多少則都能直接看到） -->
       <div class="panel my-pinned-panel" id="my-pinned-panel">
         <h3>📍 我的守護祝福</h3>
         <div class="my-pinned-sub">此裝置留下的最新祝福會為您保留在此，不受歷史頁數限制</div>
@@ -708,7 +325,6 @@
           <strong>⚖️ 司法進度焦點（截至 2026 年 12 月）：</strong>台南雙警案（林信吾）剛於 2026/12/18 二審改判無期徒刑；土城所長案（陳嘉瑩）與三重警員案（黃國維）目前也正處於高等法院審理與更審的關鍵階段。
         </div>
       </div>
-
       <div class="filter-bar" id="memorial-filters"></div>
       <div class="timeline" id="memorial-timeline"></div>
     </div>
@@ -745,16 +361,12 @@
                 <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
               </radialGradient>
             </defs>
-            <path d="M40 6 C54 32, 64 58, 61 80 C59 99, 51 110, 40 110 C29 110, 21 99, 19 80 C16 58, 26 32, 40 6 Z"
-                  fill="url(#flameOuterGrad)" />
-            <path d="M40 36 C48 56, 52 72, 50 88 C49 98, 45 104, 40 104 C35 104, 31 98, 30 88 C28 72, 32 56, 40 36 Z"
-                  fill="url(#flameCoreGrad)" />
+            <path d="M40 6 C54 32, 64 58, 61 80 C59 99, 51 110, 40 110 C29 110, 21 99, 19 80 C16 58, 26 32, 40 6 Z" fill="url(#flameOuterGrad)" />
+            <path d="M40 36 C48 56, 52 72, 50 88 C49 98, 45 104, 40 104 C35 104, 31 98, 30 88 C28 72, 32 56, 40 36 Z" fill="url(#flameCoreGrad)" />
             <ellipse cx="40" cy="103" rx="14" ry="9" fill="url(#flameBlueGrad)" />
           </svg>
         </div>
-        <div class="wick">
-          <div class="wick-ember" id="wick-ember"></div>
-        </div>
+        <div class="wick"><div class="wick-ember" id="wick-ember"></div></div>
         <div class="wax-body" id="wax-body"><div class="wax-top"></div></div>
       </div>
     </div>
@@ -787,14 +399,12 @@
         <p>警察站在第一線，面對的是未知的風險。每一次出勤，我們都希望你們平安出發，也能平安回家。</p>
         <p>我們不希望再有人為了守護人民，而失去回家的機會。</p>
         <p>今年平安夜，邀請大家用一點點行動，向基層警察表達支持與關心。</p>
-
         <div class="info-stage">
           <div class="info-stage-title">🚔 第一階段｜12/21–12/24</div>
           <p style="margin-bottom:4px;">分享警察守護民眾的日常照片，可以是巡邏、交通指揮、警局燈光，或不露臉的背影。請尊重個人隱私，不曝光勤務細節。</p>
           <div>文末請標注：</div>
           <div class="info-tags">#1224平安夜 #用燭光守護基層員警</div>
         </div>
-
         <div class="info-stage">
           <div class="info-stage-title">🚔 第二階段｜12/24（四）20:00–21:00</div>
           <p>邀請大家在住家附近的警察機關周邊，以手機點亮電子燭光。<br />不喧嘩、不妨礙勤務、不阻擋出入口，也不使用明火。</p>
@@ -804,7 +414,6 @@
           </p>
           <p style="margin-bottom:0;">每盞燭光可持續 12 小時，早晚點一次，讓守護延續 24 小時。</p>
         </div>
-
         <div class="info-closing">
           <strong>這不是抗議，而是一份來自民間的關心。</strong><br />
           讓每天保護我們的員警知道，謝謝你們守護我們，我們也想守護你們的平安。
@@ -817,7 +426,7 @@
     </div>
   </div>
 
-  <!-- 點燈彈窗 -->
+  <!-- 點燈彈窗（提供「只點燈不留言」與「點燈並留言」雙按鈕） -->
   <div class="modal-bg" id="modal-bg">
     <div class="modal">
       <h4>🕯️ 點亮守護燭光</h4>
@@ -838,31 +447,28 @@
         <textarea id="msg-input" rows="2" maxlength="50" placeholder="例如：謝謝守護我們的警察弟兄們"></textarea>
         <div class="char-count" id="modal-char-count">0 / 50</div>
       </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
         <button class="btn btn-ghost" id="close-modal-btn">取消</button>
-        <button class="btn" id="submit-light-btn">確認點燈</button>
+        <button class="btn btn-ghost" id="submit-light-only-btn" style="border-color:rgba(245,158,11,0.55);color:#fde68a;">🕯️ 只點燈不留言</button>
+        <button class="btn" id="submit-light-btn">點燈並留言</button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
-  <!-- D3 + TopoJSON -->
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
   <script type="module">
     /**
-     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含五大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短、長期運作分批載入留言板（每批 100 則無上限、獨立 messageCount 流水號、單點置頂我的留言）、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
-     * 產生時間：2026-12-22 10:49
+     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含馬祖/金門/澎湖/小琉球/綠島/蘭嶼六大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短（支援只點燈不留言與點燈並留言雙按鈕）、長期運作分批載入留言板（每批 100 則無上限、獨立 messageCount 流水號、單點置頂我的留言）、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
+     * 產生時間：2026-12-22 14:10
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-    import {
-      getDatabase, ref, onValue, runTransaction, push, query, limitToLast, get, orderByKey, endBefore
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import { getDatabase, ref, onValue, runTransaction, push, query, limitToLast, get, orderByKey, endBefore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-    // ================= 1. Firebase 與紀念牆 Google 試算表設定 =================
     const firebaseConfig = {
       apiKey: "AIzaSyDBMDdV_KoHRkHHPuJkvQdqphdE7w9d-0c",
       authDomain: "safecops.firebaseapp.com",
@@ -918,135 +524,22 @@ https://chenfinancial68.github.io/safecops/
     ];
     const normalizeCity = (name) => (name || '').replace(/^台/, '臺');
 
-    // 離線／載入失敗時的內建保底資料（連線成功後自動由 Google 試算表覆蓋，不存 localStorage）
     const FALLBACK_MEMORIAL_CASES = [
-      {
-        date: "2026/06/23",
-        officer: "新北中和分局南勢所 45 歲員警",
-        category: "勤務過勞",
-        city: "新北市",
-        suspect: "無（勤務過勞）",
-        summary: "處理毒駕、打架糾紛等勤務，連續工作約 17 小時後心因性休克猝逝。",
-        statusTag: "制度檢討",
-        ongoing: false,
-        trial: "屬勤務過勞猝逝，無刑事被告；事件引發警界勞權與勤務調度制度檢討。"
-      },
-      {
-        date: "2024/09/30",
-        officer: "新北土城清水所所長 劉宗鑫",
-        category: "毒駕衝撞",
-        city: "新北市",
-        suspect: "陳嘉瑩",
-        summary: "執行攔查勤務時，遭持有毒品的駕駛衝撞、拖行致死。",
-        statusTag: "二審審理中",
-        ongoing: true,
-        trial: "一審國民法官法庭依殺人、妨害公務及毒駕罪判處死刑、褫奪公權終身（2026/02）；高院於 2026/12/17 召開延押庭。"
-      },
-      {
-        date: "2024/07/13",
-        officer: "新北三重分局警員 黃瑋震",
-        category: "毒駕衝撞",
-        city: "新北市",
-        suspect: "黃國維",
-        summary: "凌晨巡邏停等紅燈時，遭吸食「喪屍煙彈」等毒品的駕駛無照飆速逆向撞死。",
-        statusTag: "高院更一審中",
-        ongoing: true,
-        trial: "一審國民法官法庭判刑 18 年 6 月（2025/06），經二、三審撤銷發回更審；高院於 2026/08、2026/10 持續開庭勘驗監視器。"
-      },
-      {
-        date: "2024/02/29",
-        officer: "基隆八堵分駐所警員 蘇昱鴻",
-        category: "暴力殺警",
-        city: "基隆市",
-        suspect: "簡姓男子",
-        summary: "於值班台執勤時，遭嫌犯駕駛偷來的小貨車高速衝入撞死。",
-        statusTag: "不起訴結案",
-        ongoing: false,
-        trial: "嫌犯逃逸時遭火車撞斃，檢方於 2024/05 認定其急性精神病發作且被告已死亡，依法不起訴。"
-      },
-      {
-        date: "2022/08/22",
-        officer: "台南民權派出所雙警 凃明誠、曹瑞傑",
-        category: "暴力殺警",
-        city: "臺南市",
-        suspect: "林信吾",
-        summary: "追緝失竊機車時，遭外役監逃犯持刀砍殺 55 刀殉職。",
-        statusTag: "二審改判無期（可上訴）",
-        ongoing: true,
-        trial: "一審判處死刑；2026/12/18 台南高分院二審逆轉改判無期徒刑、褫奪公權終身，檢方與警局已表態研議上訴。"
-      },
-      {
-        date: "2020/08/02",
-        officer: "新北樹林派出所警員 楊庭豪",
-        category: "執勤車禍",
-        city: "新北市",
-        suspect: "17 歲楊姓少年",
-        summary: "支援聚眾鬥毆勤務鳴笛趕路途中，遭無照騎車少年猛撞腦死殉職。",
-        statusTag: "保護處分／民事審理",
-        ongoing: true,
-        trial: "依《少年事件處理法》未判入監、裁定假日輔導等處分；家屬另提民事求償訴訟，二審釐清車主連帶賠償責任。"
-      },
-      {
-        date: "2019/07/03",
-        officer: "鐵路警嘉義派出所警員 李承翰",
-        category: "暴力殺警",
-        city: "嘉義市",
-        suspect: "鄭再由",
-        summary: "於自強號處理補票糾紛時，遭乘客持刀刺殺身亡。",
-        statusTag: "判刑 17 年定讞",
-        ongoing: false,
-        trial: "一審以思覺失調症無辨識能力判無罪（監護 5 年）；二審改判 17 年；最高法院於 2021/06/23 駁回上訴定讞。"
-      },
-      {
-        date: "2018/11/23",
-        officer: "國道實習警員 王黃冠鈞",
-        category: "執勤車禍",
-        city: "新竹縣",
-        suspect: "王姓博士生",
-        summary: "凌晨於國道一號湖口段戒護故障車時，遭超速轎車追撞傷重不治。",
-        statusTag: "判刑 1 年、緩刑 3 年定讞",
-        ongoing: false,
-        trial: "二審審酌被告與家屬以 1,000 萬元調解成立並全數賠償，於 2020/05 改判緩刑定讞。"
-      },
-      {
-        date: "2018/04/23",
-        officer: "國道警員 郭振雄、葉家豪",
-        category: "執勤車禍",
-        city: "臺南市",
-        suspect: "陸乙豪",
-        summary: "凌晨於國道一號麻豆段路肩開單時，遭疑疲勞駕駛的大貨車高速追撞殉職。",
-        statusTag: "查無定讞資料",
-        ongoing: false,
-        trial: "依業務過失致死罪偵辦（案發後 10 萬元交保）；目前公開檢索查無最終定讞刑度資料。"
-      },
-      {
-        date: "2017/08/07",
-        officer: "國道警員 陳啟瑞",
-        category: "執勤車禍",
-        city: "新竹縣",
-        suspect: "黃志龍",
-        summary: "於國道三號路肩戒護拋錨車時，遭疲勞駕駛聯結車從後方撞死（另 1 警重傷）。",
-        statusTag: "一審判刑 8 個月",
-        ongoing: false,
-        trial: "新竹地院審酌被告與家屬分別以 4 萬至 530 萬元不等金額和解，於 2019/11 依業務過失致死罪判刑 8 月。"
-      }
+      { date:"2026/06/23", officer:"新北中和分局南勢所 45 歲員警", category:"勤務過勞", city:"新北市", suspect:"無（勤務過勞）", summary:"處理毒駕、打架糾紛等勤務，連續工作約 17 小時後心因性休克猝逝。", statusTag:"制度檢討", ongoing:false, trial:"屬勤務過勞猝逝，無刑事被告；事件引發警界勞權與勤務調度制度檢討。" },
+      { date:"2024/09/30", officer:"新北土城清水所所長 劉宗鑫", category:"毒駕衝撞", city:"新北市", suspect:"陳嘉瑩", summary:"執行攔查勤務時，遭持有毒品的駕駛衝撞、拖行致死。", statusTag:"二審審理中", ongoing:true, trial:"一審國民法官法庭依殺人、妨害公務及毒駕罪判處死刑、褫奪公權終身（2026/02）；高院於 2026/12/17 召開延押庭。" },
+      { date:"2024/07/13", officer:"新北三重分局警員 黃瑋震", category:"毒駕衝撞", city:"新北市", suspect:"黃國維", summary:"凌晨巡邏停等紅燈時，遭吸食「喪屍煙彈」等毒品的駕駛無照飆速逆向撞死。", statusTag:"高院更一審中", ongoing:true, trial:"一審國民法官法庭判刑 18 年 6 月（2025/06），經二、三審撤銷發回更審；高院於 2026/08、2026/10 持續開庭勘驗監視器。" },
+      { date:"2024/02/29", officer:"基隆八堵分駐所警員 蘇昱鴻", category:"暴力殺警", city:"基隆市", suspect:"簡姓男子", summary:"於值班台執勤時，遭嫌犯駕駛偷來的小貨車高速衝入撞死。", statusTag:"不起訴結案", ongoing:false, trial:"嫌犯逃逸時遭火車撞斃，檢方於 2024/05 認定其急性精神病發作且被告已死亡，依法不起訴。" },
+      { date:"2022/08/22", officer:"台南民權派出所雙警 凃明誠、曹瑞傑", category:"暴力殺警", city:"臺南市", suspect:"林信吾", summary:"追緝失竊機車時，遭外役監逃犯持刀砍殺 55 刀殉職。", statusTag:"二審改判無期（可上訴）", ongoing:true, trial:"一審判處死刑；2026/12/18 台南高分院二審逆轉改判無期徒刑、褫奪公權終身，檢方與警局已表態研議上訴。" },
+      { date:"2020/08/02", officer:"新北樹林派出所警員 楊庭豪", category:"執勤車禍", city:"新北市", suspect:"17 歲楊姓少年", summary:"支援聚眾鬥毆勤務鳴笛趕路途中，遭無照騎車少年猛撞腦死殉職。", statusTag:"保護處分／民事審理", ongoing:true, trial:"依《少年事件處理法》未判入監、裁定假日輔導等處分；家屬另提民事求償訴訟，二審釐清車主連帶賠償責任。" },
+      { date:"2019/07/03", officer:"鐵路警嘉義派出所警員 李承翰", category:"暴力殺警", city:"嘉義市", suspect:"鄭再由", summary:"於自強號處理補票糾紛時，遭乘客持刀刺殺身亡。", statusTag:"判刑 17 年定讞", ongoing:false, trial:"一審以思覺失調症無辨識能力判無罪（監護 5 年）；二審改判 17 年；最高法院於 2021/06/23 駁回上訴定讞。" },
+      { date:"2018/11/23", officer:"國道實習警員 王黃冠鈞", category:"執勤車禍", city:"新竹縣", suspect:"王姓博士生", summary:"凌晨於國道一號湖口段戒護故障車時，遭超速轎車追撞傷重不治。", statusTag:"判刑 1 年、緩刑 3 年定讞", ongoing:false, trial:"二審審酌被告與家屬以 1,000 萬元調解成立並全數賠償，於 2020/05 改判緩刑定讞。" },
+      { date:"2018/04/23", officer:"國道警員 郭振雄、葉家豪", category:"執勤車禍", city:"臺南市", suspect:"陸乙豪", summary:"凌晨於國道一號麻豆段路肩開單時，遭疑疲勞駕駛的大貨車高速追撞殉職。", statusTag:"查無定讞資料", ongoing:false, trial:"依業務過失致死罪偵辦（案發後 10 萬元交保）；目前公開檢索查無最終定讞刑度資料。" },
+      { date:"2017/08/07", officer:"國道警員 陳啟瑞", category:"執勤車禍", city:"新竹縣", suspect:"黃志龍", summary:"於國道三號路肩戒護拋錨車時，遭疲勞駕駛聯結車從後方撞死（另 1 警重傷）。", statusTag:"一審判刑 8 個月", ongoing:false, trial:"新竹地院審酌被告與家屬分別以 4 萬至 530 萬元不等金額和解，於 2019/11 依業務過失致死罪判刑 8 月。" }
     ];
 
     let memorialCases = [...FALLBACK_MEMORIAL_CASES];
-
-    let state = {
-      total: 0,
-      messageCount: 0,
-      counts: Object.fromEntries(CITIES.map(c => [c, 0])),
-      messages: [],
-      myMessages: []
-    };
-    let currentMsgPage = 1;
-    let oldestLoadedKey = null;
-    let hasMoreMessages = true;
-    let hasLoadedMessages = false;
-    let isLoadingMessages = false;
-    let db = null;
+    let state = { total:0, messageCount:0, counts:Object.fromEntries(CITIES.map(c => [c, 0])), messages:[], myMessages:[] };
+    let currentMsgPage = 1, oldestLoadedKey = null, hasMoreMessages = true, hasLoadedMessages = false, isLoadingMessages = false, db = null;
 
     const toastEl = document.getElementById('toast');
     function showToast(msg) {
@@ -1056,14 +549,11 @@ https://chenfinancial68.github.io/safecops/
       toastEl._t = setTimeout(() => toastEl.style.display = 'none', 2600);
     }
 
-    // 紀錄本機送出的留言 ID，供單點置頂顯示「我的守護祝福」
     function loadMyMessageIds() {
       try {
         const arr = JSON.parse(localStorage.getItem(MY_MSG_STORAGE_KEY) || '[]');
         return Array.isArray(arr) ? arr : [];
-      } catch {
-        return [];
-      }
+      } catch { return []; }
     }
     function saveMyMessageId(id) {
       if (!id) return;
@@ -1072,24 +562,16 @@ https://chenfinancial68.github.io/safecops/
       localStorage.setItem(MY_MSG_STORAGE_KEY, JSON.stringify(list.slice(0, 10)));
     }
 
-    // 活動說明彈窗控制
     const infoModalBg = document.getElementById('info-modal-bg');
     document.getElementById('open-info-btn').onclick = () => infoModalBg.classList.add('open');
     document.getElementById('close-info-btn').onclick = () => infoModalBg.classList.remove('open');
     document.getElementById('close-info-x').onclick = () => infoModalBg.classList.remove('open');
-    infoModalBg.addEventListener('click', (e) => {
-      if (e.target === infoModalBg) infoModalBg.classList.remove('open');
-    });
+    infoModalBg.addEventListener('click', (e) => { if (e.target === infoModalBg) infoModalBg.classList.remove('open'); });
     document.getElementById('copy-info-btn').onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(EVENT_INFO_TEXT);
-        showToast('已複製完整活動說明，可直接分享轉貼！');
-      } catch {
-        showToast('複製失敗，請手動選取文字複製');
-      }
+      try { await navigator.clipboard.writeText(EVENT_INFO_TEXT); showToast('已複製完整活動說明，可直接分享轉貼！'); }
+      catch { showToast('複製失敗，請手動選取文字複製'); }
     };
 
-    // 透過 Firebase 獨立 messageCount 計數器遞增，徹底解決編號重複問題
     async function allocateMessageNickname(rawInput) {
       const tx = await runTransaction(ref(db, 'messageCount'), cur => (cur || 0) + 1);
       const seq = tx.snapshot.val() || (state.messageCount + 1);
@@ -1105,22 +587,15 @@ https://chenfinancial68.github.io/safecops/
       db = getDatabase(app);
       statusEl.textContent = "🟢 全台即時同步連線中";
 
-      onValue(ref(db, 'total'), (snap) => {
-        state.total = snap.val() || 0;
-        renderCounts();
-      });
+      onValue(ref(db, 'total'), (snap) => { state.total = snap.val() || 0; renderCounts(); });
       onValue(ref(db, 'counts'), (snap) => {
         const val = snap.val() || {};
         CITIES.forEach(c => state.counts[c] = val[c] || 0);
         renderCounts();
         updateMapColors();
       });
-      // 僅監聽單一數字 messageCount（流量極低），即時反映全台總留言數
-      onValue(ref(db, 'messageCount'), (snap) => {
-        state.messageCount = snap.val() || 0;
-        updateMessageTitle();
-      });
-    } catch (e) {
+      onValue(ref(db, 'messageCount'), (snap) => { state.messageCount = snap.val() || 0; updateMessageTitle(); });
+    } catch {
       statusEl.textContent = "⚠️ 離線模式（白蠟燭與紀念牆仍可瀏覽）";
     }
 
@@ -1142,75 +617,43 @@ https://chenfinancial68.github.io/safecops/
     }
 
     function renderMessageCardHtml(m, isMine) {
-      const t = new Date(m.timestamp || Date.now()).toLocaleString('zh-TW', {
-        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-      });
+      const t = new Date(m.timestamp || Date.now()).toLocaleString('zh-TW', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
       const nick = escapeHtml(m.nickname || '守護者');
       const city = (m.city || '').trim();
       const cityBadge = city ? `<span class="msg-city-badge">${escapeHtml(city)}</span>` : '';
       const mineBadge = isMine ? '<span class="msg-mine-badge">我的留言</span>' : '';
-      const text = escapeHtml(m.text || '');
-      return `
-        <div class="msg-card ${isMine ? 'is-mine' : ''}">
-          <div class="msg-meta">
-            <span class="msg-author">
-              <span class="msg-nick">🕯️ ${nick}</span>
-              ${cityBadge}${mineBadge}
-            </span>
-            <span>${t}</span>
-          </div>
-          <div>${text}</div>
-        </div>
-      `;
+      return `<div class="msg-card ${isMine ? 'is-mine' : ''}"><div class="msg-meta"><span class="msg-author"><span class="msg-nick">🕯️ ${nick}</span>${cityBadge}${mineBadge}</span><span>${t}</span></div><div>${escapeHtml(m.text || '')}</div></div>`;
     }
 
-    // 單筆查詢本機留過的言（最多顯示最新 4 則），不受 100 則批次限制
     async function loadMyPinnedMessages() {
       if (!db) return;
       const ids = loadMyMessageIds().slice(0, 4);
-      if (!ids.length) {
-        state.myMessages = [];
-        renderMyPinnedMessages();
-        return;
-      }
+      if (!ids.length) { state.myMessages = []; renderMyPinnedMessages(); return; }
       try {
         const snaps = await Promise.all(ids.map(id => get(ref(db, `messages/${id}`))));
         const found = [];
-        snaps.forEach((snap, idx) => {
-          if (snap.exists()) {
-            found.push({ _id: ids[idx], ...snap.val() });
-          }
-        });
+        snaps.forEach((snap, idx) => { if (snap.exists()) found.push({ _id: ids[idx], ...snap.val() }); });
         found.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         state.myMessages = found;
         renderMyPinnedMessages();
-      } catch (err) {
-        console.warn('讀取我的留言失敗：', err);
-      }
+      } catch (err) { console.warn('讀取我的留言失敗：', err); }
     }
 
     function renderMyPinnedMessages() {
-      if (!state.myMessages.length) {
-        myPinnedPanel.classList.remove('show');
-        return;
-      }
+      if (!state.myMessages.length) { myPinnedPanel.classList.remove('show'); return; }
       myPinnedPanel.classList.add('show');
       myPinnedList.innerHTML = state.myMessages.map(m => renderMessageCardHtml(m, true)).join('');
     }
 
-    // 載入最新一批（100 則）
     async function loadLatestMessages(showNotice = false) {
       if (!db || isLoadingMessages) return;
       isLoadingMessages = true;
       refreshMsgBtn.disabled = true;
       refreshMsgBtn.textContent = '載入中...';
       try {
-        const q = query(ref(db, 'messages'), orderByKey(), limitToLast(BATCH_SIZE));
-        const snap = await get(q);
+        const snap = await get(query(ref(db, 'messages'), orderByKey(), limitToLast(BATCH_SIZE)));
         const batch = [];
-        snap.forEach(child => {
-          batch.push({ _id: child.key, ...child.val() });
-        });
+        snap.forEach(child => { batch.push({ _id: child.key, ...child.val() }); });
         oldestLoadedKey = batch.length ? batch[0]._id : null;
         hasMoreMessages = batch.length >= BATCH_SIZE;
         state.messages = batch.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -1228,7 +671,6 @@ https://chenfinancial68.github.io/safecops/
       }
     }
 
-    // 往回續抓更早的 100 則（無上限）
     async function loadOlderMessages() {
       if (!db || isLoadingMessages || !oldestLoadedKey || !hasMoreMessages) return;
       isLoadingMessages = true;
@@ -1236,17 +678,9 @@ https://chenfinancial68.github.io/safecops/
       loadOlderBtn.textContent = '載入更早留言中...';
       const prevTotalPages = Math.max(1, Math.ceil(state.messages.length / PAGE_SIZE));
       try {
-        const q = query(
-          ref(db, 'messages'),
-          orderByKey(),
-          endBefore(oldestLoadedKey),
-          limitToLast(BATCH_SIZE)
-        );
-        const snap = await get(q);
+        const snap = await get(query(ref(db, 'messages'), orderByKey(), endBefore(oldestLoadedKey), limitToLast(BATCH_SIZE)));
         const batch = [];
-        snap.forEach(child => {
-          batch.push({ _id: child.key, ...child.val() });
-        });
+        snap.forEach(child => { batch.push({ _id: child.key, ...child.val() }); });
         if (!batch.length) {
           hasMoreMessages = false;
           showToast('已載入全部歷史留言');
@@ -1255,9 +689,7 @@ https://chenfinancial68.github.io/safecops/
           hasMoreMessages = batch.length >= BATCH_SIZE;
           const existingIds = new Set(state.messages.map(m => m._id));
           const merged = [...state.messages];
-          batch.forEach(item => {
-            if (!existingIds.has(item._id)) merged.push(item);
-          });
+          batch.forEach(item => { if (!existingIds.has(item._id)) merged.push(item); });
           merged.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
           state.messages = merged;
           currentMsgPage = prevTotalPages + 1;
@@ -1274,43 +706,27 @@ https://chenfinancial68.github.io/safecops/
       }
     }
 
-    refreshMsgBtn.onclick = () => {
-      loadLatestMessages(true);
-      loadMyPinnedMessages();
-    };
+    refreshMsgBtn.onclick = () => { loadLatestMessages(true); loadMyPinnedMessages(); };
     loadOlderBtn.onclick = () => loadOlderMessages();
 
     // ================= 4. 畫面渲染（地圖統計、分頁留言板、試算表動態紀念牆） =================
     const citySelect = document.getElementById('city-select');
-    CITIES.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c; opt.textContent = c;
-      citySelect.appendChild(opt);
-    });
+    CITIES.forEach(c => { const opt = document.createElement('option'); opt.value = c; opt.textContent = c; citySelect.appendChild(opt); });
 
     function renderCounts() {
       document.getElementById('total-count').textContent = state.total.toLocaleString();
       document.getElementById('candle-total').textContent = state.total.toLocaleString();
       const sorted = [...CITIES].sort((a, b) => (state.counts[b] || 0) - (state.counts[a] || 0));
       const listEl = document.getElementById('city-list');
-      listEl.innerHTML = sorted.map(c => `
-        <div class="city-item" data-city="${c}">
-          <span>${c}</span>
-          <span class="city-count">${(state.counts[c] || 0).toLocaleString()}</span>
-        </div>
-      `).join('');
-      listEl.querySelectorAll('.city-item').forEach(el => {
-        el.onclick = () => openLightModal(el.dataset.city);
-      });
+      listEl.innerHTML = sorted.map(c => `<div class="city-item" data-city="${c}"><span>${c}</span><span class="city-count">${(state.counts[c] || 0).toLocaleString()}</span></div>`).join('');
+      listEl.querySelectorAll('.city-item').forEach(el => { el.onclick = () => openLightModal(el.dataset.city); });
     }
 
     function buildPageList(current, total) {
       if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
       const pages = [1];
       if (current > 3) pages.push('...');
-      const start = Math.max(2, current - 1);
-      const end = Math.min(total - 1, current + 1);
-      for (let i = start; i <= end; i++) pages.push(i);
+      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
       if (current < total - 2) pages.push('...');
       pages.push(total);
       return pages;
@@ -1321,7 +737,6 @@ https://chenfinancial68.github.io/safecops/
       const pagerEl = document.getElementById('msg-pagination');
       const loaded = state.messages.length;
       const myIds = new Set(loadMyMessageIds());
-
       updateMessageTitle();
 
       if (!loaded) {
@@ -1334,16 +749,10 @@ https://chenfinancial68.github.io/safecops/
       const totalPages = Math.max(1, Math.ceil(loaded / PAGE_SIZE));
       currentMsgPage = Math.max(1, Math.min(currentMsgPage, totalPages));
       const startIdx = (currentMsgPage - 1) * PAGE_SIZE;
-      const pageItems = state.messages.slice(startIdx, startIdx + PAGE_SIZE);
+      el.innerHTML = state.messages.slice(startIdx, startIdx + PAGE_SIZE).map(m => renderMessageCardHtml(m, myIds.has(m._id))).join('');
 
-      el.innerHTML = pageItems.map(m => renderMessageCardHtml(m, myIds.has(m._id))).join('');
-
-      const pageTokens = buildPageList(currentMsgPage, totalPages);
       let html = `<button type="button" class="page-btn" data-page="${currentMsgPage - 1}" ${currentMsgPage <= 1 ? 'disabled' : ''}>上一頁</button>`;
-      html += pageTokens.map(tok => {
-        if (tok === '...') return '<span class="page-ellipsis">…</span>';
-        return `<button type="button" class="page-btn ${tok === currentMsgPage ? 'active' : ''}" data-page="${tok}">${tok}</button>`;
-      }).join('');
+      html += buildPageList(currentMsgPage, totalPages).map(tok => tok === '...' ? '<span class="page-ellipsis">…</span>' : `<button type="button" class="page-btn ${tok === currentMsgPage ? 'active' : ''}" data-page="${tok}">${tok}</button>`).join('');
       html += `<button type="button" class="page-btn" data-page="${currentMsgPage + 1}" ${currentMsgPage >= totalPages ? 'disabled' : ''}>下一頁</button>`;
       html += `<div class="page-info">第 ${currentMsgPage} / ${totalPages} 頁（目前顯示第 ${startIdx + 1}–${Math.min(startIdx + PAGE_SIZE, loaded)} 則）</div>`;
       pagerEl.innerHTML = html;
@@ -1351,102 +760,59 @@ https://chenfinancial68.github.io/safecops/
       pagerEl.querySelectorAll('.page-btn[data-page]').forEach(btn => {
         btn.onclick = () => {
           const target = Number(btn.dataset.page);
-          if (target >= 1 && target <= totalPages && target !== currentMsgPage) {
-            currentMsgPage = target;
-            renderMessages(true);
-          }
+          if (target >= 1 && target <= totalPages && target !== currentMsgPage) { currentMsgPage = target; renderMessages(true); }
         };
       });
-
-      // 只要還有更早的留言就顯示續抓按鈕
       loadOlderWrap.style.display = hasMoreMessages ? 'flex' : 'none';
-
-      if (scrollToTop) {
-        document.getElementById('msg-list-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (scrollToTop) document.getElementById('msg-list-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // 紀念牆：解析 Google 試算表 CSV（不寫入 localStorage）
+    // 紀念牆：Google 試算表 CSV 解析（不存 localStorage）
     let currentMemorialFilter = '全部';
-
     function parseCSV(rawText) {
       const text = (rawText || '').replace(/^\uFEFF/, '');
-      const rows = [];
-      let row = [], field = '', inQuotes = false;
+      const rows = []; let row = [], field = '', inQuotes = false;
       for (let i = 0; i < text.length; i++) {
         const ch = text[i], next = text[i + 1];
         if (inQuotes) {
           if (ch === '"' && next === '"') { field += '"'; i++; }
-          else if (ch === '"') { inQuotes = false; }
-          else { field += ch; }
+          else if (ch === '"') inQuotes = false;
+          else field += ch;
         } else {
-          if (ch === '"') { inQuotes = true; }
+          if (ch === '"') inQuotes = true;
           else if (ch === ',') { row.push(field.trim()); field = ''; }
           else if (ch === '\r' && next === '\n') { row.push(field.trim()); rows.push(row); row = []; field = ''; i++; }
           else if (ch === '\n' || ch === '\r') { row.push(field.trim()); rows.push(row); row = []; field = ''; }
-          else { field += ch; }
+          else field += ch;
         }
       }
       if (field.length || row.length) { row.push(field.trim()); rows.push(row); }
       return rows.filter(r => r.some(cell => cell !== ''));
     }
 
-    function getMemorialCategories() {
+    function renderMemorialFilters() {
       const seen = new Set();
       memorialCases.forEach(c => { if (c.category) seen.add(c.category); });
-      return ['全部', ...seen];
-    }
-
-    function renderMemorialFilters() {
-      const categories = getMemorialCategories();
+      const categories = ['全部', ...seen];
       if (!categories.includes(currentMemorialFilter)) currentMemorialFilter = '全部';
       const bar = document.getElementById('memorial-filters');
       bar.innerHTML = categories.map(cat => {
-        const count = cat === '全部'
-          ? memorialCases.length
-          : memorialCases.filter(c => c.category === cat).length;
+        const count = cat === '全部' ? memorialCases.length : memorialCases.filter(c => c.category === cat).length;
         return `<button class="filter-chip ${currentMemorialFilter === cat ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)} (${count})</button>`;
       }).join('');
       bar.querySelectorAll('.filter-chip').forEach(btn => {
-        btn.onclick = () => {
-          currentMemorialFilter = btn.dataset.cat;
-          renderMemorialFilters();
-          renderMemorialTimeline();
-        };
+        btn.onclick = () => { currentMemorialFilter = btn.dataset.cat; renderMemorialFilters(); renderMemorialTimeline(); };
       });
     }
 
     function renderMemorialTimeline() {
-      const list = currentMemorialFilter === '全部'
-        ? memorialCases
-        : memorialCases.filter(c => c.category === currentMemorialFilter);
+      const list = currentMemorialFilter === '全部' ? memorialCases : memorialCases.filter(c => c.category === currentMemorialFilter);
       const wrap = document.getElementById('memorial-timeline');
       wrap.innerHTML = list.map(c => {
         const city = CITIES.includes(c.city) ? c.city : '臺北市';
-        return `
-          <article class="tl-item ${c.ongoing ? 'ongoing' : ''}">
-            <span class="tl-dot" aria-hidden="true"></span>
-            <div class="tl-top">
-              <span class="tl-date">${escapeHtml(c.date)}</span>
-              <div class="tl-tags">
-                <span class="tl-tag">${escapeHtml(c.category)}</span>
-                ${c.statusTag ? `<span class="tl-tag ${c.ongoing ? 'status-ongoing' : ''}">${escapeHtml(c.statusTag)}</span>` : ''}
-              </div>
-            </div>
-            <h4 class="tl-officer">${escapeHtml(c.officer)}</h4>
-            <p class="tl-desc">${escapeHtml(c.summary)}</p>
-            <div class="tl-trial"><strong>司法進度：</strong>${escapeHtml(c.trial)}</div>
-            <div class="tl-foot">
-              <span class="tl-suspect">兇嫌／肇事者：${escapeHtml(c.suspect)}</span>
-              <button type="button" class="tl-tribute-btn" data-city="${escapeHtml(city)}">🕯️ 為${escapeHtml(city)}點燈致敬</button>
-            </div>
-          </article>
-        `;
+        return `<article class="tl-item ${c.ongoing ? 'ongoing' : ''}"><span class="tl-dot" aria-hidden="true"></span><div class="tl-top"><span class="tl-date">${escapeHtml(c.date)}</span><div class="tl-tags"><span class="tl-tag">${escapeHtml(c.category)}</span>${c.statusTag ? `<span class="tl-tag ${c.ongoing ? 'status-ongoing' : ''}">${escapeHtml(c.statusTag)}</span>` : ''}</div></div><h4 class="tl-officer">${escapeHtml(c.officer)}</h4><p class="tl-desc">${escapeHtml(c.summary)}</p><div class="tl-trial"><strong>司法進度：</strong>${escapeHtml(c.trial)}</div><div class="tl-foot"><span class="tl-suspect">兇嫌／肇事者：${escapeHtml(c.suspect)}</span><button type="button" class="tl-tribute-btn" data-city="${escapeHtml(city)}">🕯️ 為${escapeHtml(city)}點燈致敬</button></div></article>`;
       }).join('');
-
-      wrap.querySelectorAll('.tl-tribute-btn').forEach(btn => {
-        btn.onclick = () => openLightModal(btn.dataset.city);
-      });
+      wrap.querySelectorAll('.tl-tribute-btn').forEach(btn => { btn.onclick = () => openLightModal(btn.dataset.city); });
     }
 
     async function loadMemorialFromSheet() {
@@ -1456,43 +822,27 @@ https://chenfinancial68.github.io/safecops/
         if (!res.ok) throw new Error('CSV 讀取失敗');
         const rows = parseCSV(await res.text());
         if (rows.length < 2) return;
-
         const header = rows[0].map(h => h.trim());
-        const idx = (name) => header.indexOf(name);
-        const colDate = idx('日期');
-        const colOfficer = idx('殉職人員');
-        const colCat = idx('類型');
-        const colCity = idx('縣市');
-        const colSuspect = idx('兇嫌');
-        const colSummary = idx('經過摘要');
-        const colStatus = idx('狀態標籤');
-        const colOngoing = idx('審理中');
-        const colTrial = idx('司法進度');
-
-        const parsed = rows.slice(1).map(r => {
-          const ongoingVal = (colOngoing >= 0 ? (r[colOngoing] || '') : '').toLowerCase();
-          return {
-            date: colDate >= 0 ? (r[colDate] || '') : '',
-            officer: colOfficer >= 0 ? (r[colOfficer] || '') : '',
-            category: (colCat >= 0 && r[colCat]) ? r[colCat] : '其他',
-            city: normalizeCity((colCity >= 0 && r[colCity]) ? r[colCity] : '臺北市'),
-            suspect: (colSuspect >= 0 && r[colSuspect]) ? r[colSuspect] : '—',
-            summary: colSummary >= 0 ? (r[colSummary] || '') : '',
-            statusTag: colStatus >= 0 ? (r[colStatus] || '') : '',
-            ongoing: ['是', 'true', '1', 'y', 'yes'].includes(ongoingVal),
-            trial: colTrial >= 0 ? (r[colTrial] || '') : ''
-          };
-        }).filter(item => item.officer);
-
+        const idx = (n) => header.indexOf(n);
+        const [cDate, cOff, cCat, cCity, cSus, cSum, cSta, cOng, cTri] = ['日期','殉職人員','類型','縣市','兇嫌','經過摘要','狀態標籤','審理中','司法進度'].map(idx);
+        const parsed = rows.slice(1).map(r => ({
+          date: cDate >= 0 ? (r[cDate] || '') : '',
+          officer: cOff >= 0 ? (r[cOff] || '') : '',
+          category: (cCat >= 0 && r[cCat]) ? r[cCat] : '其他',
+          city: normalizeCity((cCity >= 0 && r[cCity]) ? r[cCity] : '臺北市'),
+          suspect: (cSus >= 0 && r[cSus]) ? r[cSus] : '—',
+          summary: cSum >= 0 ? (r[cSum] || '') : '',
+          statusTag: cSta >= 0 ? (r[cSta] || '') : '',
+          ongoing: ['是','true','1','y','yes'].includes((cOng >= 0 ? (r[cOng] || '') : '').toLowerCase()),
+          trial: cTri >= 0 ? (r[cTri] || '') : ''
+        })).filter(i => i.officer);
         if (parsed.length) {
           parsed.sort((a, b) => b.date.localeCompare(a.date));
           memorialCases = parsed;
           renderMemorialFilters();
           renderMemorialTimeline();
         }
-      } catch (err) {
-        console.warn('紀念牆改用內建保底資料：', err);
-      }
+      } catch (err) { console.warn('紀念牆改用內建保底資料：', err); }
     }
 
     renderCounts();
@@ -1504,36 +854,26 @@ https://chenfinancial68.github.io/safecops/
     const modalCharEl = document.getElementById('modal-char-count');
     const boardTextEl = document.getElementById('board-text');
     const boardCharEl = document.getElementById('board-char-count');
-
     modalTextEl.addEventListener('input', () => { modalCharEl.textContent = `${modalTextEl.value.length} / 50`; });
     boardTextEl.addEventListener('input', () => { boardCharEl.textContent = `${boardTextEl.value.length} / 50`; });
+    document.getElementById('modal-preset-btn').onclick = () => { modalTextEl.value = PRESET_BLESSING; modalCharEl.textContent = `${modalTextEl.value.length} / 50`; };
+    document.getElementById('board-preset-btn').onclick = () => { boardTextEl.value = PRESET_BLESSING; boardCharEl.textContent = `${boardTextEl.value.length} / 50`; };
 
-    document.getElementById('modal-preset-btn').onclick = () => {
-      modalTextEl.value = PRESET_BLESSING;
-      modalCharEl.textContent = `${modalTextEl.value.length} / 50`;
-    };
-    document.getElementById('board-preset-btn').onclick = () => {
-      boardTextEl.value = PRESET_BLESSING;
-      boardCharEl.textContent = `${boardTextEl.value.length} / 50`;
-    };
-
-    // ================= 5. 純台灣 22 縣市向量地圖（含澎金馬、小琉球、蘭嶼獨立圖示綁定同亮） =================
+    // ================= 5. 純台灣 22 縣市向量地圖（含澎金馬、小琉球、綠島、蘭嶼六大離島綁定同亮） =================
     const ISLANDS = [
       { name: '馬祖',   city: '連江縣', coords: [119.95, 26.16], dx: 0,   dy: 17, anchor: 'middle' },
       { name: '金門',   city: '金門縣', coords: [118.38, 24.44], dx: 0,   dy: 17, anchor: 'middle' },
       { name: '澎湖',   city: '澎湖縣', coords: [119.57, 23.57], dx: 0,   dy: 17, anchor: 'middle' },
       { name: '小琉球', city: '屏東縣', coords: [120.37, 22.34], dx: -11, dy: 4,  anchor: 'end' },
+      { name: '綠島',   city: '臺東縣', coords: [121.49, 22.66], dx: 11,  dy: 4,  anchor: 'start' },
       { name: '蘭嶼',   city: '臺東縣', coords: [121.55, 22.05], dx: 11,  dy: 4,  anchor: 'start' }
     ];
 
-    let mapPaths = null;
-    let islandGroups = null;
-
+    let mapPaths = null, islandGroups = null;
     function getCityFillColor(cityName, maxVal) {
       const c = state.counts[cityName] || 0;
       if (c === 0) return '#1f2937';
-      const ratio = Math.min(1, c / maxVal);
-      return d3.interpolateRgb('#78350f', '#fbbf24')(0.25 + ratio * 0.75);
+      return d3.interpolateRgb('#78350f', '#fbbf24')(0.25 + Math.min(1, c / maxVal) * 0.75);
     }
 
     async function initMap() {
@@ -1546,53 +886,25 @@ https://chenfinancial68.github.io/safecops/
         const geo = topojson.feature(topo, topo.objects.counties);
         const box = document.getElementById('map-box');
         box.innerHTML = '';
-
         const width = 420, height = 460;
         const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${width} ${height}`);
-        const taiwanBounds = {
-          type: 'MultiPoint',
-          coordinates: [[118.15, 21.85], [122.1, 26.4]]
-        };
-        const proj = d3.geoMercator().fitExtent([[14, 14], [width - 14, height - 14]], taiwanBounds);
+        const proj = d3.geoMercator().fitExtent([[14, 14], [width - 14, height - 14]], { type: 'MultiPoint', coordinates: [[118.15, 21.85], [122.1, 26.4]] });
         const path = d3.geoPath().projection(proj);
 
-        mapPaths = svg.selectAll('path.county')
-          .data(geo.features)
-          .enter()
-          .append('path')
-          .attr('class', 'county')
-          .attr('d', path)
-          .on('click', (_, d) => {
-            const name = normalizeCity(d.properties.COUNTYNAME);
-            if (CITIES.includes(name)) openLightModal(name);
-          });
-
+        mapPaths = svg.selectAll('path.county').data(geo.features).enter().append('path')
+          .attr('class', 'county').attr('d', path)
+          .on('click', (_, d) => { const n = normalizeCity(d.properties.COUNTYNAME); if (CITIES.includes(n)) openLightModal(n); });
         mapPaths.append('title').text(d => normalizeCity(d.properties.COUNTYNAME));
 
-        islandGroups = svg.selectAll('g.island-marker')
-          .data(ISLANDS)
-          .enter()
-          .append('g')
+        islandGroups = svg.selectAll('g.island-marker').data(ISLANDS).enter().append('g')
           .attr('class', 'island-marker')
-          .attr('transform', d => {
-            const [x, y] = proj(d.coords);
-            return `translate(${x.toFixed(1)}, ${y.toFixed(1)})`;
-          })
+          .attr('transform', d => { const [x, y] = proj(d.coords); return `translate(${x.toFixed(1)}, ${y.toFixed(1)})`; })
           .on('click', (_, d) => openLightModal(d.city));
-
         islandGroups.append('circle').attr('class', 'island-halo').attr('r', 12);
         islandGroups.append('circle').attr('class', 'island-dot').attr('r', 5.5);
-        islandGroups.append('path')
-          .attr('class', 'island-flame')
-          .attr('d', 'M0,-10 C2.6,-6.5 3.6,-3.8 3.2,-1.6 C2.9,0.2 1.6,1.2 0,1.2 C-1.6,1.2 -2.9,0.2 -3.2,-1.6 C-3.6,-3.8 -2.6,-6.5 0,-10 Z');
-        islandGroups.append('text')
-          .attr('class', 'island-label')
-          .attr('x', d => d.dx)
-          .attr('y', d => d.dy)
-          .attr('text-anchor', d => d.anchor)
-          .text(d => d.name);
+        islandGroups.append('path').attr('class', 'island-flame').attr('d', 'M0,-10 C2.6,-6.5 3.6,-3.8 3.2,-1.6 C2.9,0.2 1.6,1.2 0,1.2 C-1.6,1.2 -2.9,0.2 -3.2,-1.6 C-3.6,-3.8 -2.6,-6.5 0,-10 Z');
+        islandGroups.append('text').attr('class', 'island-label').attr('x', d => d.dx).attr('y', d => d.dy).attr('text-anchor', d => d.anchor).text(d => d.name);
         islandGroups.append('title').text(d => `${d.name}（${d.city}）`);
-
         updateMapColors();
       } catch {
         document.getElementById('map-box').innerHTML = '<span style="color:var(--muted);font-size:13px;">地圖載入失敗，請直接點擊下方縣市名稱點燈。</span>';
@@ -1601,77 +913,47 @@ https://chenfinancial68.github.io/safecops/
 
     function updateMapColors() {
       const maxVal = Math.max(1, ...Object.values(state.counts));
-
-      if (mapPaths) {
-        mapPaths.attr('fill', d => getCityFillColor(normalizeCity(d.properties.COUNTYNAME), maxVal));
-      }
-
+      if (mapPaths) mapPaths.attr('fill', d => getCityFillColor(normalizeCity(d.properties.COUNTYNAME), maxVal));
       if (islandGroups) {
         islandGroups.classed('lit', d => (state.counts[d.city] || 0) > 0);
-        islandGroups.select('.island-dot')
-          .attr('fill', d => getCityFillColor(d.city, maxVal));
-        islandGroups.select('.island-halo')
-          .attr('opacity', d => {
-            const c = state.counts[d.city] || 0;
-            if (c === 0) return 0;
-            return (0.22 + Math.min(1, c / maxVal) * 0.35).toFixed(2);
-          });
-        islandGroups.select('title')
-          .text(d => `${d.name}（${d.city}）：${(state.counts[d.city] || 0).toLocaleString()} 盞`);
+        islandGroups.select('.island-dot').attr('fill', d => getCityFillColor(d.city, maxVal));
+        islandGroups.select('.island-halo').attr('opacity', d => { const c = state.counts[d.city] || 0; return c === 0 ? 0 : (0.22 + Math.min(1, c / maxVal) * 0.35).toFixed(2); });
+        islandGroups.select('title').text(d => `${d.name}（${d.city}）：${(state.counts[d.city] || 0).toLocaleString()} 盞`);
       }
     }
     initMap();
 
-    // ================= 6. 早晚各 1 盞時段限制 ＋ 獨立留言送出 ＋ 12/24 20:00 倒數 =================
-    const BURN_DURATION_MS = 12 * 60 * 60 * 1000;
-    const MAX_WAX_H = 210;
-    const MIN_WAX_H = 48;
+    // ================= 6. 早晚各 1 盞時段限制 ＋ 雙模式點燈 ＋ 獨立留言送出 ＋ 12/24 20:00 倒數 =================
+    const BURN_DURATION_MS = 12 * 60 * 60 * 1000, MAX_WAX_H = 210, MIN_WAX_H = 48;
     const STORAGE_KEY = 'candle_vigil_guard_v1';
     const EVENT_START_MS = new Date('2026-12-24T20:00:00+08:00').getTime();
     const EVENT_END_MS = new Date('2026-12-24T21:00:00+08:00').getTime();
-    let isSubmitting = false;
-    let isSubmittingMsg = false;
-    let standaloneManualLit = false;
+    let isSubmitting = false, isSubmittingMsg = false, standaloneManualLit = false;
 
-    const cdTitleEl = document.getElementById('cd-title');
-    const cdGridEl = document.getElementById('cd-grid');
-    const cdBannerEl = document.getElementById('cd-banner');
-    const cdDaysEl = document.getElementById('cd-days');
-    const cdHoursEl = document.getElementById('cd-hours');
-    const cdMinsEl = document.getElementById('cd-mins');
-    const cdSecsEl = document.getElementById('cd-secs');
+    const cdTitleEl = document.getElementById('cd-title'), cdGridEl = document.getElementById('cd-grid'), cdBannerEl = document.getElementById('cd-banner');
+    const cdDaysEl = document.getElementById('cd-days'), cdHoursEl = document.getElementById('cd-hours'), cdMinsEl = document.getElementById('cd-mins'), cdSecsEl = document.getElementById('cd-secs');
     const candleEventPillEl = document.getElementById('candle-event-pill');
 
     function updateEventCountdown() {
       const now = Date.now();
       if (now < EVENT_START_MS) {
         const diff = Math.floor((EVENT_START_MS - now) / 1000);
-        const days = Math.floor(diff / 86400);
-        const hours = Math.floor((diff % 86400) / 3600);
-        const mins = Math.floor((diff % 3600) / 60);
-        const secs = diff % 60;
-
-        cdTitleEl.style.display = 'block';
-        cdGridEl.style.display = 'grid';
-        cdBannerEl.className = 'event-live-banner';
-        cdBannerEl.onclick = null;
-
+        const days = Math.floor(diff / 86400), hours = Math.floor((diff % 86400) / 3600), mins = Math.floor((diff % 3600) / 60), secs = diff % 60;
+        cdTitleEl.style.display = 'block'; cdGridEl.style.display = 'grid';
+        cdBannerEl.className = 'event-live-banner'; cdBannerEl.onclick = null;
         cdDaysEl.textContent = String(days).padStart(2, '0');
         cdHoursEl.textContent = String(hours).padStart(2, '0');
         cdMinsEl.textContent = String(mins).padStart(2, '0');
         cdSecsEl.textContent = String(secs).padStart(2, '0');
-
-        candleEventPillEl.textContent = `⏳ 距 12/24 20:00 警局守護 ${days}日 ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        candleEventPillEl.textContent = `⏳ 距 12/24 20:00 警局守護 ${days}日 ${String(hours).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
       } else if (now < EVENT_END_MS) {
-        cdTitleEl.style.display = 'none';
-        cdGridEl.style.display = 'none';
+        cdTitleEl.style.display = 'none'; cdGridEl.style.display = 'none';
         cdBannerEl.className = 'event-live-banner show live';
         cdBannerEl.textContent = '🕯️ 警局守護行動進行中（20:00–21:00）・點擊立即舉燭';
         cdBannerEl.onclick = () => switchTab('candle');
         candleEventPillEl.textContent = '🕯️ 1224 警局守護行動進行中（20:00–21:00）';
       } else {
-        cdTitleEl.style.display = 'none';
-        cdGridEl.style.display = 'none';
+        cdTitleEl.style.display = 'none'; cdGridEl.style.display = 'none';
         cdBannerEl.className = 'event-live-banner show';
         cdBannerEl.textContent = '🕯️ 1224 警局守護圓滿，感謝每一盞陪伴的微光';
         cdBannerEl.onclick = null;
@@ -1680,17 +962,11 @@ https://chenfinancial68.github.io/safecops/
     }
 
     function getTaiwanSlotInfo() {
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Taipei',
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', hour12: false
-      }).formatToParts(new Date());
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', hour12:false }).formatToParts(new Date());
       const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-      const dateStr = `${map.year}-${map.month}-${map.day}`;
-      const hour = Number(map.hour) % 24;
-      const period = hour < 12 ? 'AM' : 'PM';
+      const period = (Number(map.hour) % 24) < 12 ? 'AM' : 'PM';
       return {
-        key: `${dateStr}_${period}`,
+        key: `${map.year}-${map.month}-${map.day}_${period}`,
         period,
         label: period === 'AM' ? '早間時段（00:00–12:00）' : '晚間時段（12:00–24:00）',
         nextHint: period === 'AM' ? '今日 12:00 晚間時段' : '明日 00:00 早間時段'
@@ -1698,39 +974,25 @@ https://chenfinancial68.github.io/safecops/
     }
 
     function loadVigilRecord() {
-      try {
-        const rec = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        return { slots: rec.slots || {}, lastLitAt: rec.lastLitAt || 0, lastCity: rec.lastCity || '' };
-      } catch {
-        return { slots: {}, lastLitAt: 0, lastCity: '' };
-      }
+      try { const r = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); return { slots: r.slots || {}, lastLitAt: r.lastLitAt || 0, lastCity: r.lastCity || '' }; }
+      catch { return { slots:{}, lastLitAt:0, lastCity:'' }; }
     }
-
     function saveVigilRecord(rec) {
-      const keys = Object.keys(rec.slots).slice(-4);
       const trimmed = {};
-      keys.forEach(k => trimmed[k] = true);
+      Object.keys(rec.slots).slice(-4).forEach(k => trimmed[k] = true);
       rec.slots = trimmed;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(rec));
     }
-
     function formatRemaining(ms) {
       const sec = Math.max(0, Math.floor(ms / 1000));
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
+      return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(n => String(n).padStart(2, '0')).join(':');
     }
 
     const modalBg = document.getElementById('modal-bg');
     const modalSlotHint = document.getElementById('modal-slot-hint');
     function openLightModal(city) {
-      const slot = getTaiwanSlotInfo();
-      const rec = loadVigilRecord();
-      if (rec.slots[slot.key]) {
-        showToast(`您已完成本${slot.label}的點燈守護，${slot.nextHint}可再續點下一盞 🕯️`);
-        return;
-      }
+      const slot = getTaiwanSlotInfo(), rec = loadVigilRecord();
+      if (rec.slots[slot.key]) { showToast(`您已完成本${slot.label}的點燈守護，${slot.nextHint}可再續點下一盞 🕯️`); return; }
       modalSlotHint.textContent = `目前為${slot.label}・點燃後將持續燃燒 12 小時。`;
       if (city) citySelect.value = city;
       modalBg.classList.add('open');
@@ -1740,24 +1002,16 @@ https://chenfinancial68.github.io/safecops/
     document.getElementById('go-messages-btn').onclick = () => switchTab('messages');
     document.getElementById('go-memorial-btn').onclick = () => switchTab('memorial');
 
-    document.getElementById('submit-light-btn').onclick = async () => {
+    async function executeLightCandle(includeMessage) {
       if (isSubmitting) return;
-      const slot = getTaiwanSlotInfo();
-      const rec = loadVigilRecord();
-      if (rec.slots[slot.key]) {
-        modalBg.classList.remove('open');
-        showToast(`您已完成本${slot.label}的點燈，${slot.nextHint}可再續點 🕯️`);
-        return;
-      }
-      if (!db) {
-        showToast('目前為離線狀態，無法同步點燈，但可切換至手持白蠟燭單機使用');
-        return;
-      }
+      const slot = getTaiwanSlotInfo(), rec = loadVigilRecord();
+      if (rec.slots[slot.key]) { modalBg.classList.remove('open'); showToast(`您已完成本${slot.label}的點燈，${slot.nextHint}可再續點 🕯️`); return; }
+      if (!db) { showToast('目前為離線狀態，無法同步點燈，但可切換至手持白蠟燭單機使用'); return; }
 
       isSubmitting = true;
       const city = citySelect.value;
       const rawNick = document.getElementById('modal-nick').value;
-      const text = modalTextEl.value.trim().slice(0, 50);
+      const text = includeMessage ? modalTextEl.value.trim().slice(0, 50) : '';
       modalBg.classList.remove('open');
       modalTextEl.value = '';
       modalCharEl.textContent = '0 / 50';
@@ -1765,7 +1019,7 @@ https://chenfinancial68.github.io/safecops/
       try {
         await runTransaction(ref(db, 'total'), cur => (cur || 0) + 1);
         await runTransaction(ref(db, `counts/${city}`), cur => (cur || 0) + 1);
-        if (text) {
+        if (includeMessage && text) {
           const nickname = await allocateMessageNickname(rawNick);
           const timestamp = Date.now();
           const pushedRef = await push(ref(db, 'messages'), { city, nickname, text, timestamp });
@@ -1773,15 +1027,9 @@ https://chenfinancial68.github.io/safecops/
           saveMyMessageId(pushedRef.key);
           state.myMessages = [newItem, ...state.myMessages.filter(m => m._id !== newItem._id)].slice(0, 4);
           renderMyPinnedMessages();
-          if (hasLoadedMessages) {
-            state.messages.unshift(newItem);
-            currentMsgPage = 1;
-            renderMessages();
-          }
+          if (hasLoadedMessages) { state.messages.unshift(newItem); currentMsgPage = 1; renderMessages(); }
         }
-        rec.slots[slot.key] = true;
-        rec.lastLitAt = Date.now();
-        rec.lastCity = city;
+        rec.slots[slot.key] = true; rec.lastLitAt = Date.now(); rec.lastCity = city;
         saveVigilRecord(rec);
         standaloneManualLit = false;
         setCandleLitState(true, false);
@@ -1790,32 +1038,21 @@ https://chenfinancial68.github.io/safecops/
       } catch (err) {
         console.error(err);
         showToast('點燈失敗，請確認新版 Firebase 安全規則已發布');
-      } finally {
-        isSubmitting = false;
-      }
-    };
+      } finally { isSubmitting = false; }
+    }
+
+    document.getElementById('submit-light-only-btn').onclick = () => executeLightCandle(false);
+    document.getElementById('submit-light-btn').onclick = () => executeLightCandle(true);
 
     const boardSubmitBtn = document.getElementById('board-submit-btn');
     boardSubmitBtn.onclick = async () => {
       if (isSubmittingMsg) return;
-      if (!db) {
-        showToast('目前為離線狀態，無法送出留言');
-        return;
-      }
-      const lastMsgAt = Number(localStorage.getItem('candle_last_msg_at') || 0);
-      if (Date.now() - lastMsgAt < 15000) {
-        showToast('請稍候 15 秒再留下下一則祝福');
-        return;
-      }
+      if (!db) { showToast('目前為離線狀態，無法送出留言'); return; }
+      if (Date.now() - Number(localStorage.getItem('candle_last_msg_at') || 0) < 15000) { showToast('請稍候 15 秒再留下下一則祝福'); return; }
       const text = boardTextEl.value.trim().slice(0, 50);
-      if (!text) {
-        showToast('請輸入祝福內容，或點擊「預設祝福」一鍵帶入');
-        return;
-      }
+      if (!text) { showToast('請輸入祝福內容，或點擊「預設祝福」一鍵帶入'); return; }
 
-      isSubmittingMsg = true;
-      boardSubmitBtn.disabled = true;
-      boardSubmitBtn.textContent = '送出中...';
+      isSubmittingMsg = true; boardSubmitBtn.disabled = true; boardSubmitBtn.textContent = '送出中...';
       try {
         const nickname = await allocateMessageNickname(document.getElementById('board-nick').value);
         const timestamp = Date.now();
@@ -1823,10 +1060,7 @@ https://chenfinancial68.github.io/safecops/
         const newItem = { _id: pushedRef.key, city: '', nickname, text, timestamp };
         saveMyMessageId(pushedRef.key);
         localStorage.setItem('candle_last_msg_at', String(timestamp));
-        boardTextEl.value = '';
-        boardCharEl.textContent = '0 / 50';
-
-        // 即時置頂到「我的守護祝福」與第 1 頁，無須多花流量重抓整批
+        boardTextEl.value = ''; boardCharEl.textContent = '0 / 50';
         state.myMessages = [newItem, ...state.myMessages.filter(m => m._id !== newItem._id)].slice(0, 4);
         renderMyPinnedMessages();
         state.messages.unshift(newItem);
@@ -1836,282 +1070,150 @@ https://chenfinancial68.github.io/safecops/
       } catch (err) {
         console.error(err);
         showToast('留言失敗，請確認新版 Firebase 安全規則已發布');
-      } finally {
-        isSubmittingMsg = false;
-        boardSubmitBtn.disabled = false;
-        boardSubmitBtn.textContent = '送出守護留言';
-      }
+      } finally { isSubmittingMsg = false; boardSubmitBtn.disabled = false; boardSubmitBtn.textContent = '送出守護留言'; }
     };
 
     document.getElementById('copy-share-btn').onclick = async () => {
       const shareText = `早晚點燃，守護 110 🕯️\n我在「1224 平安夜用燭光守護基層警察」點亮了一盞 12 小時守護燭光（全台已累計 ${state.total} 盞）。\n12/24 晚上 20:00-21:00，一起用微光守護我們的守護者。\n#1224平安夜 #用燭光守護基層員警\nhttps://chenfinancial68.github.io/safecops/`;
-      try {
-        await navigator.clipboard.writeText(shareText);
-        showToast('已複製分享文案！');
-      } catch {
-        showToast('複製失敗，請手動複製網址');
-      }
+      try { await navigator.clipboard.writeText(shareText); showToast('已複製分享文案！'); }
+      catch { showToast('複製失敗，請手動複製網址'); }
     };
 
     // ================= 7. 分頁切換與 ?mode=candle 直達單機模式 =================
     function switchTab(tab) {
       document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.getElementById('view-map').classList.toggle('active', tab === 'map');
-      document.getElementById('view-messages').classList.toggle('active', tab === 'messages');
-      document.getElementById('view-memorial').classList.toggle('active', tab === 'memorial');
-      document.getElementById('view-candle').classList.toggle('active', tab === 'candle');
+      ['map','messages','memorial','candle'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('active', v === tab));
       window.scrollTo({ top: 0, behavior: 'instant' });
-      if (tab === 'messages') {
-        if (!hasLoadedMessages) loadLatestMessages();
-        loadMyPinnedMessages();
-      } else if (tab === 'candle') {
-        resetToWindyDefault();
-      }
+      if (tab === 'messages') { if (!hasLoadedMessages) loadLatestMessages(); loadMyPinnedMessages(); }
+      else if (tab === 'candle') resetToWindyDefault();
     }
-    document.getElementById('tab-map').onclick = () => switchTab('map');
-    document.getElementById('tab-messages').onclick = () => switchTab('messages');
-    document.getElementById('tab-memorial').onclick = () => switchTab('memorial');
-    document.getElementById('tab-candle').onclick = () => switchTab('candle');
+    ['map','messages','memorial','candle'].forEach(t => { document.getElementById(`tab-${t}`).onclick = () => switchTab(t); });
 
     // ================= 8. 電子白蠟燭：預設晃動 ＋【守護】平靜提亮 ＋ 精簡控制列 =================
-    const candleView = document.getElementById('view-candle');
-    const flameBox = document.getElementById('flame-box');
-    const flameSvg = document.getElementById('flame-svg');
-    const wickEmber = document.getElementById('wick-ember');
-    const smokeEl = document.getElementById('smoke');
-    const glowEl = document.getElementById('ambient-glow');
-    const waxBody = document.getElementById('wax-body');
-    const heroBurnEl = document.getElementById('hero-burn-status');
-    const candleBurnEl = document.getElementById('candle-burn-status');
-    const guardBtn = document.getElementById('btn-guard-mode');
+    const candleView = document.getElementById('view-candle'), flameBox = document.getElementById('flame-box');
+    const flameSvg = document.getElementById('flame-svg'), wickEmber = document.getElementById('wick-ember');
+    const smokeEl = document.getElementById('smoke'), glowEl = document.getElementById('ambient-glow');
+    const waxBody = document.getElementById('wax-body'), heroBurnEl = document.getElementById('hero-burn-status');
+    const candleBurnEl = document.getElementById('candle-burn-status'), guardBtn = document.getElementById('btn-guard-mode');
 
-    let isLit = true;
-    let hasAutoExtinguished = false;
-    let guardianMode = false;
+    let isLit = true, hasAutoExtinguished = false, guardianMode = false, glowIdx = 1;
+    const glowLevels = [{ label:'弱', opacity:0.48, scale:0.85 }, { label:'中', opacity:0.88, scale:1.05 }, { label:'強', opacity:1.0, scale:1.35 }];
+    const windPhys = { gustActive:false, gustStart:0, gustDuration:0, gustDir:-1, gustStrength:0, nextGustAt:performance.now() + 1200, manualWind:0, deviceTilt:0, smoothWind:0, smoothIntensity:0, guardBoost:0 };
 
-    const glowLevels = [
-      { label: '弱', opacity: 0.48, scale: 0.85 },
-      { label: '中', opacity: 0.88, scale: 1.05 },
-      { label: '強', opacity: 1.0,  scale: 1.35 }
-    ];
-    let glowIdx = 1;
-
-    const windPhys = {
-      gustActive: false,
-      gustStart: 0,
-      gustDuration: 0,
-      gustDir: -1,
-      gustStrength: 0,
-      nextGustAt: performance.now() + 1200,
-      manualWind: 0,
-      deviceTilt: 0,
-      smoothWind: 0,
-      smoothIntensity: 0,
-      guardBoost: 0
-    };
-
-    function scheduleNextGust(delayMs) {
-      windPhys.nextGustAt = performance.now() + (delayMs ?? (7500 + Math.random() * 5500));
-    }
-
+    function scheduleNextGust(delayMs) { windPhys.nextGustAt = performance.now() + (delayMs ?? (7500 + Math.random() * 5500)); }
     function triggerWindGust(dir, strength, durationMs) {
-      windPhys.gustActive = true;
-      windPhys.gustStart = performance.now();
+      windPhys.gustActive = true; windPhys.gustStart = performance.now();
       windPhys.gustDir = dir ?? (Math.random() < 0.55 ? -1 : 1);
       windPhys.gustStrength = strength ?? (0.78 + Math.random() * 0.22);
       windPhys.gustDuration = durationMs ?? (4600 + Math.random() * 2400);
     }
-
     function resetToWindyDefault() {
-      guardianMode = false;
-      guardBtn.classList.remove('on');
-      candleView.classList.remove('guard-active');
-      triggerWindGust(-1, 0.85, 5000);
-      updateBurnProgress();
+      guardianMode = false; guardBtn.classList.remove('on'); candleView.classList.remove('guard-active');
+      triggerWindGust(-1, 0.85, 5000); updateBurnProgress();
     }
-
     function computeGustEnvelope(p) {
-      if (p < 0.14) {
-        const u = p / 0.14;
-        return u * u * (3 - 2 * u);
-      } else if (p < 0.58) {
-        const u = (p - 0.14) / 0.44;
-        const wave = 0.72 + 0.28 * Math.sin(u * Math.PI * 3.2);
-        return Math.max(0.45, Math.min(1, wave));
-      } else {
-        const u = (p - 0.58) / 0.42;
-        return Math.pow(1 - u, 1.8);
-      }
+      if (p < 0.14) { const u = p / 0.14; return u * u * (3 - 2 * u); }
+      if (p < 0.58) { const u = (p - 0.14) / 0.44; return Math.max(0.45, Math.min(1, 0.72 + 0.28 * Math.sin(u * Math.PI * 3.2))); }
+      return Math.pow(1 - (p - 0.58) / 0.42, 1.8);
     }
 
     function animateFlame(now) {
       if (isLit) {
         const t = now * 0.001;
         let autoWind = 0;
-
         if (!guardianMode) {
-          const ambientBreeze = Math.sin(t * 1.7) * 0.22 + Math.cos(t * 3.1) * 0.12;
-          if (!windPhys.gustActive && now >= windPhys.nextGustAt) {
-            triggerWindGust();
-          }
+          if (!windPhys.gustActive && now >= windPhys.nextGustAt) triggerWindGust();
           if (windPhys.gustActive) {
             const p = (now - windPhys.gustStart) / windPhys.gustDuration;
-            if (p >= 1) {
-              windPhys.gustActive = false;
-              scheduleNextGust();
-            } else {
-              const env = computeGustEnvelope(p);
-              const turbulence = 1 + 0.22 * Math.sin(t * 21.5) + 0.14 * Math.cos(t * 33.1);
-              autoWind = windPhys.gustDir * windPhys.gustStrength * env * turbulence;
-            }
+            if (p >= 1) { windPhys.gustActive = false; scheduleNextGust(); }
+            else autoWind = windPhys.gustDir * windPhys.gustStrength * computeGustEnvelope(p) * (1 + 0.22 * Math.sin(t * 21.5) + 0.14 * Math.cos(t * 33.1));
           }
-          autoWind += ambientBreeze;
+          autoWind += Math.sin(t * 1.7) * 0.22 + Math.cos(t * 3.1) * 0.12;
         }
-
         windPhys.manualWind *= guardianMode ? 0.8 : 0.93;
         if (Math.abs(windPhys.manualWind) < 0.005) windPhys.manualWind = 0;
 
-        const targetWind = guardianMode
-          ? windPhys.deviceTilt * 0.12
-          : Math.max(-1.15, Math.min(1.15, autoWind + windPhys.manualWind + windPhys.deviceTilt * 0.45));
+        const targetWind = guardianMode ? windPhys.deviceTilt * 0.12 : Math.max(-1.15, Math.min(1.15, autoWind + windPhys.manualWind + windPhys.deviceTilt * 0.45));
         const targetIntensity = guardianMode ? 0 : Math.min(1, Math.abs(targetWind));
-
         const lerpWind = targetIntensity > windPhys.smoothIntensity ? 0.18 : 0.06;
         windPhys.smoothWind += (targetWind - windPhys.smoothWind) * lerpWind;
         windPhys.smoothIntensity += (targetIntensity - windPhys.smoothIntensity) * lerpWind;
 
-        const w = windPhys.smoothWind;
-        const inten = windPhys.smoothIntensity;
-
-        const microSway = guardianMode
-          ? Math.sin(t * 2.0) * 0.55
-          : Math.sin(t * 3.1) * 1.4 + Math.sin(t * 7.3) * 0.8;
+        const w = windPhys.smoothWind, inten = windPhys.smoothIntensity;
+        const microSway = guardianMode ? Math.sin(t * 2.0) * 0.55 : Math.sin(t * 3.1) * 1.4 + Math.sin(t * 7.3) * 0.8;
         const struggleJitter = inten * (Math.sin(t * 26.0) * 6.5 + Math.cos(t * 39.0) * 4.2);
-
         const rotDeg = w * 42 + microSway + struggleJitter;
         const skewDeg = -w * 34 - struggleJitter * 0.45;
-
-        const breathY = Math.sin(t * (guardianMode ? 2.4 : 4.2)) * (guardianMode ? 0.015 : 0.025);
-        const strugglePulse = inten * (Math.sin(t * 29.0) * 0.09);
-        const scaleY = Math.max(0.30, 1.0 - inten * 0.62 + breathY + strugglePulse);
+        const scaleY = Math.max(0.30, 1.0 - inten * 0.62 + Math.sin(t * (guardianMode ? 2.4 : 4.2)) * (guardianMode ? 0.015 : 0.025) + inten * Math.sin(t * 29.0) * 0.09);
         const scaleX = Math.max(0.58, 1.0 - inten * 0.18 + Math.sin(t * 17.5) * inten * 0.14);
-        const shiftX = w * 9;
-        const shiftY = inten * 8;
 
-        flameSvg.style.transform = `translate(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px) rotate(${rotDeg.toFixed(1)}deg) skewX(${skewDeg.toFixed(1)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
-        const flameOpacity = Math.max(0.72, 1.0 - inten * 0.22 + Math.sin(t * 31.0) * inten * 0.08);
-        flameSvg.style.opacity = flameOpacity.toFixed(3);
-
-        const emberOpacity = Math.min(1, 0.25 + inten * 0.75 + Math.sin(t * 18.0) * 0.05);
-        wickEmber.style.opacity = emberOpacity.toFixed(3);
+        flameSvg.style.transform = `translate(${(w * 9).toFixed(1)}px, ${(inten * 8).toFixed(1)}px) rotate(${rotDeg.toFixed(1)}deg) skewX(${skewDeg.toFixed(1)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+        flameSvg.style.opacity = Math.max(0.72, 1.0 - inten * 0.22 + Math.sin(t * 31.0) * inten * 0.08).toFixed(3);
+        wickEmber.style.opacity = Math.min(1, 0.25 + inten * 0.75 + Math.sin(t * 18.0) * 0.05).toFixed(3);
         wickEmber.style.transform = `translateX(-50%) scale(${(0.9 + inten * 0.35).toFixed(2)})`;
 
         windPhys.guardBoost += ((guardianMode ? 1 : 0) - windPhys.guardBoost) * 0.05;
-        const gb = windPhys.guardBoost;
-        const g = glowLevels[glowIdx];
-        const calmBreath = Math.sin(t * 2.2) * 0.04 * gb;
-        const dynGlowOpacity = Math.min(1, Math.max(0.18,
-          g.opacity * (1 - inten * 0.52 + Math.sin(t * 22.0) * inten * 0.08) + gb * 0.28
-        ));
-        const dynGlowScale = g.scale * (1 - inten * 0.34) * (1 + gb * 0.34 + calmBreath);
-        glowEl.style.opacity = dynGlowOpacity.toFixed(3);
-        glowEl.style.transform = `translate(${(w * 14).toFixed(1)}px, ${(inten * 12).toFixed(1)}px) scale(${dynGlowScale.toFixed(3)})`;
+        const gb = windPhys.guardBoost, g = glowLevels[glowIdx];
+        glowEl.style.opacity = Math.min(1, Math.max(0.18, g.opacity * (1 - inten * 0.52 + Math.sin(t * 22.0) * inten * 0.08) + gb * 0.28)).toFixed(3);
+        glowEl.style.transform = `translate(${(w * 14).toFixed(1)}px, ${(inten * 12).toFixed(1)}px) scale(${(g.scale * (1 - inten * 0.34) * (1 + gb * 0.34 + Math.sin(t * 2.2) * 0.04 * gb)).toFixed(3)})`;
         waxBody.style.setProperty('--wax-glow', Math.min(1, Math.max(0.28, 1 - inten * 0.55 + gb * 0.2)).toFixed(2));
       }
       requestAnimationFrame(animateFlame);
     }
     requestAnimationFrame(animateFlame);
 
-    function triggerSmoke() {
-      smokeEl.classList.remove('rise');
-      void smokeEl.offsetWidth;
-      smokeEl.classList.add('rise');
-    }
-
-    function setCandleLitState(lit, withSmoke = true) {
-      isLit = lit;
-      candleView.classList.toggle('candle-off', !isLit);
-      if (!isLit && withSmoke) triggerSmoke();
-    }
+    function triggerSmoke() { smokeEl.classList.remove('rise'); void smokeEl.offsetWidth; smokeEl.classList.add('rise'); }
+    function setCandleLitState(lit, withSmoke = true) { isLit = lit; candleView.classList.toggle('candle-off', !isLit); if (!isLit && withSmoke) triggerSmoke(); }
 
     function updateBurnProgress() {
-      const rec = loadVigilRecord();
-      const slot = getTaiwanSlotInfo();
+      const rec = loadVigilRecord(), slot = getTaiwanSlotInfo();
       const modePhrase = guardianMode ? '守護模式開啟・燭光平靜明亮燃燒中' : '守護燭光點亮中';
 
       if (!rec.lastLitAt) {
         waxBody.style.height = `${MAX_WAX_H}px`;
         heroBurnEl.textContent = `目前為${slot.label}・尚未點燈，歡迎點亮 12 小時守護燭光`;
-        candleBurnEl.textContent = isLit
-          ? modePhrase
-          : '白蠟燭已熄滅・點擊燭芯可重新點燃';
+        candleBurnEl.textContent = isLit ? modePhrase : '白蠟燭已熄滅・點擊燭芯可重新點燃';
         return;
       }
 
-      const elapsed = Date.now() - rec.lastLitAt;
-      const remaining = BURN_DURATION_MS - elapsed;
-
+      const remaining = BURN_DURATION_MS - (Date.now() - rec.lastLitAt);
       if (remaining > 0) {
         hasAutoExtinguished = false;
-        const ratio = Math.max(0, Math.min(1, remaining / BURN_DURATION_MS));
-        const currentH = Math.round(MIN_WAX_H + (MAX_WAX_H - MIN_WAX_H) * ratio);
-        waxBody.style.height = `${currentH}px`;
+        waxBody.style.height = `${Math.round(MIN_WAX_H + (MAX_WAX_H - MIN_WAX_H) * Math.max(0, Math.min(1, remaining / BURN_DURATION_MS)))}px`;
         const timeStr = formatRemaining(remaining);
-        const cityTag = rec.lastCity ? `（${rec.lastCity}）` : '';
-        heroBurnEl.textContent = `🕯️ 您的守護燭光${cityTag}燃燒中・剩餘 ${timeStr}`;
-        candleBurnEl.textContent = isLit
-          ? `${modePhrase}・剩餘 ${timeStr}`
-          : `燭光暫時熄滅（剩餘 ${timeStr}）・點擊燭芯復燃`;
+        heroBurnEl.textContent = `🕯️ 您的守護燭光${rec.lastCity ? `（${rec.lastCity}）` : ''}燃燒中・剩餘 ${timeStr}`;
+        candleBurnEl.textContent = isLit ? `${modePhrase}・剩餘 ${timeStr}` : `燭光暫時熄滅（剩餘 ${timeStr}）・點擊燭芯復燃`;
         return;
       }
 
       if (standaloneManualLit) {
         waxBody.style.height = `${MAX_WAX_H}px`;
         heroBurnEl.textContent = `上一盞燭光已圓滿燃盡・${rec.slots[slot.key] ? slot.nextHint + '可再續點' : '現在可續點下一盞！'}`;
-        candleBurnEl.textContent = isLit
-          ? modePhrase
-          : '白蠟燭已熄滅・點擊燭芯可重新點燃';
+        candleBurnEl.textContent = isLit ? modePhrase : '白蠟燭已熄滅・點擊燭芯可重新點燃';
       } else {
         waxBody.style.height = `${MIN_WAX_H}px`;
-        if (!hasAutoExtinguished && isLit) {
-          hasAutoExtinguished = true;
-          setCandleLitState(false, true);
-        }
-        heroBurnEl.textContent = rec.slots[slot.key]
-          ? `您的守護燭光已圓滿燃盡・${slot.nextHint}可續點下一盞`
-          : `上一盞守護燭光已圓滿燃盡・歡迎點亮本時段新燭光！`;
+        if (!hasAutoExtinguished && isLit) { hasAutoExtinguished = true; setCandleLitState(false, true); }
+        heroBurnEl.textContent = rec.slots[slot.key] ? `您的守護燭光已圓滿燃盡・${slot.nextHint}可續點下一盞` : '上一盞守護燭光已圓滿燃盡・歡迎點亮本時段新燭光！';
         candleBurnEl.textContent = '12 小時燭光已圓滿燃盡・點擊燭芯可單機舉燭，或回地圖續點';
       }
     }
 
     updateEventCountdown();
     updateBurnProgress();
-    setInterval(() => {
-      updateEventCountdown();
-      updateBurnProgress();
-    }, 1000);
+    setInterval(() => { updateEventCountdown(); updateBurnProgress(); }, 1000);
 
     flameBox.addEventListener('click', (e) => {
       e.stopPropagation();
       const rec = loadVigilRecord();
-      const isBurnedOut = rec.lastLitAt && (Date.now() - rec.lastLitAt >= BURN_DURATION_MS);
-      if (isBurnedOut && !isLit) {
-        standaloneManualLit = true;
-        setCandleLitState(true, false);
-        updateBurnProgress();
-        showToast('已以單機模式點亮全新白蠟燭 🕯️');
-        return;
+      if (rec.lastLitAt && (Date.now() - rec.lastLitAt >= BURN_DURATION_MS) && !isLit) {
+        standaloneManualLit = true; setCandleLitState(true, false); updateBurnProgress();
+        showToast('已以單機模式點亮全新白蠟燭 🕯️'); return;
       }
-      setCandleLitState(!isLit, true);
-      updateBurnProgress();
+      setCandleLitState(!isLit, true); updateBurnProgress();
     });
 
-    let touchStartX = null;
-    let didSwipe = false;
-    candleView.addEventListener('touchstart', e => {
-      touchStartX = e.touches[0].clientX;
-      didSwipe = false;
-    });
+    let touchStartX = null, mouseStartX = null, didSwipe = false;
+    candleView.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; didSwipe = false; });
     candleView.addEventListener('touchmove', e => {
       if (touchStartX === null || !isLit || guardianMode) return;
       const dx = e.touches[0].clientX - touchStartX;
@@ -2119,12 +1221,7 @@ https://chenfinancial68.github.io/safecops/
       windPhys.manualWind = Math.max(-1.1, Math.min(1.1, dx / 110));
     });
     candleView.addEventListener('touchend', () => { touchStartX = null; });
-
-    let mouseStartX = null;
-    candleView.addEventListener('mousedown', e => {
-      mouseStartX = e.clientX;
-      didSwipe = false;
-    });
+    candleView.addEventListener('mousedown', e => { mouseStartX = e.clientX; didSwipe = false; });
     window.addEventListener('mousemove', e => {
       if (mouseStartX === null || !isLit || guardianMode) return;
       const dx = e.clientX - mouseStartX;
@@ -2132,123 +1229,60 @@ https://chenfinancial68.github.io/safecops/
       windPhys.manualWind = Math.max(-1.1, Math.min(1.1, dx / 120));
     });
     window.addEventListener('mouseup', () => { mouseStartX = null; });
+    document.getElementById('candle-stage').addEventListener('click', () => { if (didSwipe) { didSwipe = false; return; } document.body.classList.toggle('pure-mode'); });
+    window.addEventListener('deviceorientation', (e) => { if (!isLit || e.gamma == null) return; windPhys.deviceTilt = Math.max(-1, Math.min(1, -e.gamma / 45)); });
 
-    document.getElementById('candle-stage').addEventListener('click', () => {
-      if (didSwipe) { didSwipe = false; return; }
-      document.body.classList.toggle('pure-mode');
-    });
-
-    window.addEventListener('deviceorientation', (e) => {
-      if (!isLit || e.gamma == null) return;
-      windPhys.deviceTilt = Math.max(-1, Math.min(1, -e.gamma / 45));
-    });
-
-    // 守護按鈕
     guardBtn.onclick = (e) => {
       e.stopPropagation();
       guardianMode = !guardianMode;
       guardBtn.classList.toggle('on', guardianMode);
       candleView.classList.toggle('guard-active', guardianMode);
-      if (guardianMode) {
-        windPhys.gustActive = false;
-        windPhys.manualWind = 0;
-        showToast('🛡️ 守護模式：開（擋風並提亮光暈）');
-      } else {
-        triggerWindGust();
-        showToast('守護模式：關');
-      }
+      if (guardianMode) { windPhys.gustActive = false; windPhys.manualWind = 0; showToast('🛡️ 守護模式：開（擋風並提亮光暈）'); }
+      else { triggerWindGust(); showToast('守護模式：關'); }
       updateBurnProgress();
     };
 
-    // 背景按鈕（夜空 / 暖紙）
     const themeBtn = document.getElementById('btn-candle-theme');
-    themeBtn.onclick = (e) => {
-      e.stopPropagation();
-      const isWarm = candleView.classList.toggle('theme-warm');
-      themeBtn.classList.toggle('on', isWarm);
-      showToast(isWarm ? '背景：暖紙' : '背景：夜空');
-    };
+    themeBtn.onclick = (e) => { e.stopPropagation(); const isWarm = candleView.classList.toggle('theme-warm'); themeBtn.classList.toggle('on', isWarm); showToast(isWarm ? '背景：暖紙' : '背景：夜空'); };
 
-    // 恆亮按鈕（Wake Lock）
     let wakeLock = null;
     const wakeBtn = document.getElementById('btn-wakelock');
     wakeBtn.onclick = async (e) => {
       e.stopPropagation();
-      if (!('wakeLock' in navigator)) {
-        showToast('此瀏覽器不支援自動恆亮，請從手機設定調整');
-        return;
-      }
+      if (!('wakeLock' in navigator)) { showToast('此瀏覽器不支援自動恆亮，請從手機設定調整'); return; }
       if (!wakeLock) {
-        try {
-          wakeLock = await navigator.wakeLock.request('screen');
-          wakeBtn.classList.add('on');
-          showToast('螢幕恆亮：開');
-        } catch { showToast('無法啟用螢幕恆亮'); }
+        try { wakeLock = await navigator.wakeLock.request('screen'); wakeBtn.classList.add('on'); showToast('螢幕恆亮：開'); }
+        catch { showToast('無法啟用螢幕恆亮'); }
       } else {
-        await wakeLock.release();
-        wakeLock = null;
-        wakeBtn.classList.remove('on');
-        showToast('螢幕恆亮：關');
+        await wakeLock.release(); wakeLock = null; wakeBtn.classList.remove('on'); showToast('螢幕恆亮：關');
       }
     };
 
-    // 光暈按鈕（弱 / 中 / 強）
     const glowBtn = document.getElementById('btn-glow');
-    glowBtn.onclick = (e) => {
-      e.stopPropagation();
-      glowIdx = (glowIdx + 1) % glowLevels.length;
-      glowBtn.classList.toggle('on', glowIdx === 2);
-      showToast(`光暈強度：${glowLevels[glowIdx].label}`);
-    };
+    glowBtn.onclick = (e) => { e.stopPropagation(); glowIdx = (glowIdx + 1) % glowLevels.length; glowBtn.classList.toggle('on', glowIdx === 2); showToast(`光暈強度：${glowLevels[glowIdx].label}`); };
 
-    // 全螢幕方框圖示按鈕（支援標準 / WebKit 與 iOS Safari 純淨滿版降級）
     const fsBtn = document.getElementById('btn-fullscreen');
     const FS_ENTER_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
     const FS_EXIT_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
-
-    function getFullscreenEl() {
-      return document.fullscreenElement || document.webkitFullscreenElement || null;
-    }
-    function syncFullscreenUI() {
-      const isFs = !!getFullscreenEl();
-      fsBtn.innerHTML = isFs ? FS_EXIT_SVG : FS_ENTER_SVG;
-      fsBtn.classList.toggle('on', isFs);
-    }
+    const getFullscreenEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+    const syncFullscreenUI = () => { const isFs = !!getFullscreenEl(); fsBtn.innerHTML = isFs ? FS_EXIT_SVG : FS_ENTER_SVG; fsBtn.classList.toggle('on', isFs); };
     document.addEventListener('fullscreenchange', syncFullscreenUI);
     document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
-
     fsBtn.onclick = async (e) => {
       e.stopPropagation();
       const docEl = document.documentElement;
       const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
       const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
-
-      if (!reqFs) {
-        document.body.classList.toggle('pure-mode');
-        showToast('已切換純淨滿版（輕點畫面可顯示選單）');
-        return;
-      }
-      try {
-        if (!getFullscreenEl()) {
-          await reqFs.call(docEl);
-        } else if (exitFs) {
-          await exitFs.call(document);
-        }
-      } catch {
-        document.body.classList.toggle('pure-mode');
-        showToast('此瀏覽器限制系統全螢幕，已切換純淨滿版');
-      }
+      if (!reqFs) { document.body.classList.toggle('pure-mode'); showToast('已切換純淨滿版（輕點畫面可顯示選單）'); return; }
+      try { if (!getFullscreenEl()) await reqFs.call(docEl); else if (exitFs) await exitFs.call(document); }
+      catch { document.body.classList.toggle('pure-mode'); showToast('此瀏覽器限制系統全螢幕，已切換純淨滿版'); }
     };
 
-    if (new URLSearchParams(location.search).get('mode') === 'candle') {
-      switchTab('candle');
-    }
+    if (new URLSearchParams(location.search).get('mode') === 'candle') switchTab('candle');
 
     // ================= 9. 註冊 PWA Service Worker =================
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
   </script>
 </body>
