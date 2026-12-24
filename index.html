@@ -1,6 +1,6 @@
 <!--
-  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、綠島、蘭嶼六大離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短、支援「只點燈不留言」與「點燈並留言」雙按鈕）＋ 長期運作版守護留言板（按需分批載入每批 100 則無限翻頁、Firebase 獨立 messageCount 計數器、單點置頂「我的守護祝福」）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
-  產生時間：2026-12-22 14:10
+  功能：1224 平安夜全台點燈地圖（純台灣 22 縣市＋澎金馬、小琉球、綠島、蘭嶼六大離島燭光綁定同亮）＋ 活動說明彈窗 ＋ 12/24 20:00 警局守護三階段倒數 ＋ 早晚各 1 盞守護 110（12 小時變短、支援「只點燈不留言」與「點燈並留言」雙按鈕）＋ 長期運作版守護留言板（改用 endAt + limitToLast(101) 修正卡在 199 則問題，支援每批 100 則無限翻頁、Firebase 獨立 messageCount 計數器、單點置頂「我的守護祝福」）＋ 十年殉職紀念牆（即時串接 Google 試算表 CSV 動態更新，不寫入 localStorage）＋ 高質感電子白蠟燭（精簡四鍵＋方框全螢幕圖示、預設風中晃動與守護模式平靜提亮、PWA 離線快取）
+  產生時間：2026-12-24 21:54
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -462,12 +462,12 @@
 
   <script type="module">
     /**
-     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含馬祖/金門/澎湖/小琉球/綠島/蘭嶼六大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短（支援只點燈不留言與點燈並留言雙按鈕）、長期運作分批載入留言板（每批 100 則無上限、獨立 messageCount 流水號、單點置頂我的留言）、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
-     * 產生時間：2026-12-22 14:10
+     * 功能：Firebase 13.5.1 即時同步、純台灣 22 縣市地圖（含馬祖/金門/澎湖/小琉球/綠島/蘭嶼六大離島燭光綁定）、活動說明彈窗、12/24 20:00 倒數、早晚各 1 盞 12 小時變短（支援只點燈不留言與點燈並留言雙按鈕）、長期運作分批載入留言板（改用 endAt + limitToLast(101) 修正卡在 199 則問題，支援每批 100 則無上限翻頁、獨立 messageCount 流水號、單點置頂我的留言）、Google 試算表 CSV 即時串接紀念牆（零 localStorage 占用）、高質感電子白蠟燭、PWA 離線註冊
+     * 產生時間：2026-12-24 21:54
      */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-    import { getDatabase, ref, onValue, runTransaction, push, query, limitToLast, get, orderByKey, endBefore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import { getDatabase, ref, onValue, runTransaction, push, query, limitToLast, get, orderByKey, endAt } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDBMDdV_KoHRkHHPuJkvQdqphdE7w9d-0c",
@@ -678,15 +678,17 @@ https://chenfinancial68.github.io/safecops/
       loadOlderBtn.textContent = '載入更早留言中...';
       const prevTotalPages = Math.max(1, Math.ceil(state.messages.length / PAGE_SIZE));
       try {
-        const snap = await get(query(ref(db, 'messages'), orderByKey(), endBefore(oldestLoadedKey), limitToLast(BATCH_SIZE)));
-        const batch = [];
-        snap.forEach(child => { batch.push({ _id: child.key, ...child.val() }); });
+        // 改用 endAt + limitToLast(BATCH_SIZE + 1) 抵銷邊界重疊，避免少 1 筆誤判見底
+        const snap = await get(query(ref(db, 'messages'), orderByKey(), endAt(oldestLoadedKey), limitToLast(BATCH_SIZE + 1)));
+        const rawBatch = [];
+        snap.forEach(child => { rawBatch.push({ _id: child.key, ...child.val() }); });
+        const batch = rawBatch.filter(item => item._id !== oldestLoadedKey);
         if (!batch.length) {
           hasMoreMessages = false;
           showToast('已載入全部歷史留言');
         } else {
           oldestLoadedKey = batch[0]._id;
-          hasMoreMessages = batch.length >= BATCH_SIZE;
+          hasMoreMessages = rawBatch.length >= (BATCH_SIZE + 1);
           const existingIds = new Set(state.messages.map(m => m._id));
           const merged = [...state.messages];
           batch.forEach(item => { if (!existingIds.has(item._id)) merged.push(item); });
